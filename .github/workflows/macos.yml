@@ -22,7 +22,8 @@ jobs:
 
   build:
     runs-on: macos-26
-    timeout-minutes: 60
+    # Without a saved Rust cache, the tests and the app are both compiled from scratch.
+    timeout-minutes: 90
 
     steps:
       - name: Checkout

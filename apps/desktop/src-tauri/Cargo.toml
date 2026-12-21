@@ -63,6 +63,19 @@ sysinfo = "0.40.5"
 
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
+# AVIF libraries, for tests and dev builds only. In a debug build, rav1d locks
+# and searches a list on every pixel access; on GitHub's small Mac that made one
+# AVIF test take 23 minutes. Release builds never contain that check.
+[profile.dev.package.rav1d]
+opt-level = 3
+debug-assertions = false
+
+[profile.dev.package.rav1e]
+opt-level = 3
+
+[profile.dev.package.ravif]
+opt-level = 3
+
 [profile.release]
 codegen-units = 1
 lto = true
