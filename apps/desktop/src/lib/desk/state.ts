@@ -5,12 +5,13 @@ import { WALLPAPERS, DEFAULT_WALLPAPER } from "./sponsors";
 import {
   listDocs, listWorking, saveDoc, saveDocBlob, saveDocBlobStreamed, loadWorkspace, saveWorkspace, removeDoc, removeWorking,
   setStorageWritable, isStorageWritable, NOT_WRITER_MESSAGE, requestPersistentStorage, storageEstimate,
-  keepSessionFile, forgetSessionFile, cleanStaging, StorageWriteError,
+  keepSessionFile, forgetSessionFile, cleanStaging, readDocBlob, StorageWriteError,
 } from "./storage";
 import { cancelledMessage, storageMessage } from "../limits";
 import { formatCount } from "../format";
 import { isJobCancelled, reportProgress, type JobOptions } from "../workspaces/jobs";
 import { kindForFileName } from "./fileTypes";
+import { sameBytes } from "./sameFile";
 import { looksLikeTextBytes } from "../workspaces/text/textFormat";
 import { initEdited, setEdited } from "./edited";
 import { deskModeFor, REF_DESK } from "./layout";
@@ -654,6 +655,34 @@ function chromiumHandles(): boolean {
   return typeof window !== "undefined" && typeof (window as { showOpenFilePicker?: unknown }).showOpenFilePicker === "function";
 }
 
+/**
+ * The document that already holds this file, if any. The same name and size is only a hint: a
+ * file changed elsewhere can keep both, and opening the stored one would show the old contents.
+ */
+async function findStoredCopy(
+  candidates: Doc[],
+  file: File,
+  handle: FileSystemFileHandle | null,
+  signal?: AbortSignal,
+): Promise<Doc | undefined> {
+  for (const doc of candidates) {
+    if (doc.name !== file.name || doc.size !== file.size) continue;
+    try {
+      if (doc.link) {
+        // A linked document is that file on disk, so only the same file matches. Reading it to
+        // compare could also ask for permission in the middle of an import.
+        if (handle && (await doc.link.isSameEntry(handle))) return doc;
+        continue;
+      }
+      const stored = await readDocBlob(doc);
+      if (stored && (await sameBytes(stored, file, signal))) return doc;
+    } catch {
+      // It can't be confirmed as the same file, so it is added as a new one.
+    }
+  }
+  return undefined;
+}
+
 export async function importFiles(
   files: File[],
   options: {
@@ -685,10 +714,16 @@ export async function importFiles(
   const supported = files.filter((_, index) => detectedKinds[index] !== null);
   result.total = supported.length;
   const known = get(docs);
+  const knownIds = new Set(known.map((doc) => doc.id));
+  const handleAt = (index: number) => (linked ? options.links?.[index] ?? null : null);
+  const stored: (Doc | undefined)[] = [];
+  for (const [index, file] of files.entries()) {
+    stored.push(detectedKinds[index] ? await findStoredCopy(known, file, handleAt(index), options.signal) : undefined);
+  }
   const incoming = supported.filter((file) => {
-    if (known.some((doc) => doc.name === file.name && doc.size === file.size)) return false;
     const index = files.indexOf(file);
-    if (linked && options.links?.[index]) return false;
+    if (stored[index]) return false;
+    if (handleAt(index)) return false;
     if (!linked && file.size > SESSION_ONLY_BYTES) return false;
     return true;
   });
@@ -727,10 +762,15 @@ export async function importFiles(
       result.skipped += 1;
       continue;
     }
-    const duplicate = get(docs).find((doc) => doc.name === file.name && doc.size === file.size);
-    let doc = duplicate;
+    const handle = handleAt(index);
+    // Files added earlier in this same import count too.
+    let doc = stored[index]
+      ?? await findStoredCopy(get(docs).filter((item) => !knownIds.has(item.id)), file, handle, options.signal);
+    if (options.signal?.aborted) {
+      result.cancelled = true;
+      break;
+    }
     if (!doc) {
-      const handle = linked ? options.links?.[index] ?? null : null;
       const sessionOnly = !handle && file.size > SESSION_ONLY_BYTES;
       const fresh: Doc = {
         id: createId("doc"),
