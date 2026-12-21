@@ -48,6 +48,8 @@ jobs:
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: apps/desktop/src-tauri -> target
+          # Keep the compiled files when a later step fails, so the next run is quick.
+          cache-on-failure: true
 
       - name: Install frontend dependencies
         working-directory: apps/desktop
@@ -112,6 +114,10 @@ jobs:
 
       - name: Audit macOS release bundle
         run: python3 scripts/audit-macos-release.py
+
+      # Installed only now, so the tests and the app build cannot pick them up.
+      - name: Install tools for the manual test kit
+        run: brew install ffmpeg imagemagick
 
       - name: Package macOS release artifacts
         run: python3 scripts/package-macos-release.py
