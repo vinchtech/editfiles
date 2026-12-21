@@ -6,6 +6,19 @@ on:
   workflow_dispatch:
 
 jobs:
+  # The cargo-deny action runs in Docker, which GitHub only supports on Linux.
+  rust-licenses:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check Rust licenses and advisories (cargo-deny)
+        uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          manifest-path: apps/desktop/src-tauri/Cargo.toml
+
   build:
     runs-on: windows-latest
     timeout-minutes: 90
@@ -33,11 +46,6 @@ jobs:
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: apps/desktop/src-tauri -> target
-
-      - name: Check Rust licenses and advisories (cargo-deny)
-        uses: EmbarkStudios/cargo-deny-action@v2
-        with:
-          manifest-path: apps/desktop/src-tauri/Cargo.toml
 
       - name: Install frontend dependencies
         working-directory: apps/desktop

@@ -5,6 +5,7 @@ description = "EditFiles desktop"
 authors = ["EditFiles Contributors"]
 license = "GPL-3.0-or-later"
 edition = "2024"
+publish = false
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 

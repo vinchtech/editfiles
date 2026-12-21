@@ -695,7 +695,7 @@ mod tests {
     fn xml_text_preserves_entities_and_run_spaces() {
         let mut sink = TextSink::new(MAX_TEXT_BYTES);
         let xml = r#"<w:document><w:body><w:p><w:r><w:t xml:space="preserve">R&amp;D </w:t></w:r><w:r><w:t>&lt;2026&gt; &#x2019;ok&#8217;</w:t></w:r></w:p></w:body></w:document>"#;
-        xml_text_reader(xml.as_bytes(), &["p"], &[], &mut sink).expect("xml text");
+        xml_text_reader(xml.as_bytes(), &["p"], &[], &mut sink, &mut || false).expect("xml text");
         assert_eq!(sink.finish(), "R&D <2026> ’ok’");
     }
 

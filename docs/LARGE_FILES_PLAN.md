@@ -871,13 +871,13 @@ fixtures in section 6.1 unless a size says otherwise.
   manifest entry already matches.
 - Output is deterministic (seeded PRNG), so bugs reproduce.
 - Needs Node 20+ and `ffmpeg` on PATH (the script prints `brew install ffmpeg` if it's
-  missing). JS dev dependencies: `@zip.js/zip.js` and `exceljs` (streaming writer).
+  missing). JS dependency: `@zip.js/zip.js`.
 
 | Fixture | Size | How | Covers |
 |---|---|---|---|
 | `orders-300mb.csv` / `orders-2gb.csv` | 3M / 20M rows × 12 | Node stream: quoted fields, embedded newlines, commas, UTF-8 multibyte, empty cells | Index, grid, transforms |
 | `wide-2000cols.csv` | 50 MB | 2,000 columns | Horizontal windowing |
-| `book-500k.xlsx` | about 120 MB | `exceljs` streaming writer, 500k × 20 | calamine streaming |
+| `book-500k.xlsx` | about 120 MB | zip.js streaming writer, 500k × 20 | calamine streaming |
 | `server-1gb.log` / `server-10gb.log` | 12M / 120M lines | Node stream: timestamps, levels, a 2 MB single line, CRLF section | Text index, search, long lines |
 | `latin1-20mb.txt`, `utf16-20mb.txt` | 20 MB | Node | Encoding detection |
 | `pages-1000.pdf`, `pages-5000.pdf` | about 5 / 25 MB | A small streaming PDF writer in the script (text pages, xref written last) | Page count, thumbnails, Copy All Text, print |

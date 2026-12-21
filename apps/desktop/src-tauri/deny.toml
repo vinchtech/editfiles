@@ -48,6 +48,8 @@ allow = [
 [bans]
 multiple-versions = "warn"
 wildcards = "deny"
+# The shared crates in this repo are used by path. Only allowed for crates marked publish = false.
+allow-wildcard-paths = true
 highlight = "all"
 deny = [
     { crate = "sevenz-rust", reason = "Unmaintained (RUSTSEC-2026-0246); use sevenz-rust2." },

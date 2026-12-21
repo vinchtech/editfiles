@@ -5,6 +5,7 @@ description = "Shared QR generation core for EditFiles"
 authors = ["EditFiles Contributors"]
 license = "GPL-3.0-or-later"
 edition = "2024"
+publish = false
 
 [lib]
 name = "editfiles_core_qr"

@@ -444,6 +444,43 @@ async function openZipWriter(file, options = {}) {
   return { zip, writer, out };
 }
 
+// ---------------------------------------------------------------- XLSX writer
+
+const XLSX_MAIN = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+const XLSX_REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+const XLSX_PKG = "http://schemas.openxmlformats.org/package/2006";
+const XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml";
+const XML_HEAD = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n`;
+const XLSX_PARTS = [
+  [
+    "[Content_Types].xml",
+    `${XML_HEAD}<Types xmlns="${XLSX_PKG}/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${XLSX_TYPE}.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${XLSX_TYPE}.worksheet+xml"/></Types>`,
+  ],
+  ["_rels/.rels", `${XML_HEAD}<Relationships xmlns="${XLSX_PKG}/relationships"><Relationship Id="rId1" Type="${XLSX_REL}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+  ["xl/workbook.xml", `${XML_HEAD}<workbook xmlns="${XLSX_MAIN}" xmlns:r="${XLSX_REL}"><sheets><sheet name="Orders" sheetId="1" r:id="rId1"/></sheets></workbook>`],
+  ["xl/_rels/workbook.xml.rels", `${XML_HEAD}<Relationships xmlns="${XLSX_PKG}/relationships"><Relationship Id="rId1" Type="${XLSX_REL}/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`],
+];
+const XLSX_SHEET_START = `${XML_HEAD}<worksheet xmlns="${XLSX_MAIN}"><sheetData>`;
+
+const escapeXml = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+function xlsxColumn(index) {
+  let name = "";
+  for (let n = index + 1; n > 0; n = Math.floor((n - 1) / 26)) name = String.fromCharCode(65 + ((n - 1) % 26)) + name;
+  return name;
+}
+
+// Strings are written inline (no shared-strings part), so rows can be streamed.
+function xlsxRow(number, values) {
+  const cells = values.map((value, i) => {
+    if (value === null) return "";
+    const at = `${xlsxColumn(i)}${number}`;
+    if (typeof value === "number") return `<c r="${at}"><v>${value}</v></c>`;
+    return `<c r="${at}" t="inlineStr"><is><t xml:space="preserve">${escapeXml(value)}</t></is></c>`;
+  });
+  return `<row r="${number}">${cells.join("")}</row>`;
+}
+
 // ---------------------------------------------------------------- DOCX writers
 
 const ZIP_DATE = new Date(Date.UTC(2026, 0, 1));
@@ -557,13 +594,25 @@ const FIXTURES = [
     estimate: (s) => 120 * MB * s,
     params: (s) => ({ rows: scaled(500_000, s, 100), columns: 20, sharedStrings: false }),
     async build({ file, params, rng }) {
-      const ExcelJS = (await import("exceljs")).default;
-      const workbook = new ExcelJS.stream.xlsx.WorkbookWriter({ filename: file, useSharedStrings: false, useStyles: false });
-      const sheet = workbook.addWorksheet("Orders");
       const header = ["order_id", "customer", "city", "country", "sku", "qty", "unit_price", "discount", "status", "created_at"];
       for (let i = header.length; i < params.columns; i++) header.push(`metric_${i - header.length + 1}`);
-      sheet.addRow(header).commit();
-      for (let r = 0; r < params.rows; r++) {
+      const sheet = webStreamFromGenerator(async function* () {
+        yield TEXT_ENCODER.encode(`${XLSX_SHEET_START}${xlsxRow(1, header)}`);
+        let xml = "";
+        for (let r = 0; r < params.rows; r++) {
+          xml += xlsxRow(r + 2, orderRow(r));
+          if (xml.length < 256 * 1024) continue;
+          yield TEXT_ENCODER.encode(xml);
+          xml = "";
+        }
+        yield TEXT_ENCODER.encode(`${xml}</sheetData></worksheet>`);
+      });
+      const { zip, writer, out } = await openZipWriter(file);
+      for (const [name, text] of XLSX_PARTS) await writer.add(name, new zip.TextReader(text), { level: 6, lastModDate: ZIP_DATE });
+      await writer.add("xl/worksheets/sheet1.xml", sheet, { level: 6, lastModDate: ZIP_DATE });
+      await writer.close();
+      await finished(out);
+      function orderRow(r) {
         const cityIndex = rng.int(CITIES.length);
         const row = [
           1000000 + r,
@@ -578,10 +627,8 @@ const FIXTURES = [
           new Date(1735689600000 + r * 7919).toISOString(),
         ];
         for (let c = row.length; c < params.columns; c++) row.push(rng() < 0.5 ? rng.int(1_000_000) : Number((rng() * 1000).toFixed(3)));
-        sheet.addRow(row).commit();
+        return row;
       }
-      sheet.commit();
-      await workbook.commit();
     },
   },
   {
