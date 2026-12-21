@@ -1,6 +1,6 @@
 {
   "name": "@editfiles/desktop",
-  "version": "1.3.1",
+  "version": "1.3.2",
   "description": "EditFiles desktop",
   "type": "module",
   "scripts": {

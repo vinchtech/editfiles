@@ -1,9 +1,17 @@
-# EditFiles 1.3.1-unsigned — macOS release
+# EditFiles 1.3.2-unsigned — macOS release
 
 Built for Apple Silicon (arm64), macOS 14.4+. Licensed under **GPL-3.0-or-later** (`LICENSE`). Unsigned and not notarized.
 
-Release: <https://github.com/vinchtech/editfiles/releases/tag/v1.3.1-unsigned>  
+Release: <https://github.com/vinchtech/editfiles/releases/tag/v1.3.2-unsigned>  
 Pinned engines: <https://github.com/vinchtech/editfiles/releases/tag/engines-v1>
+
+## What's new in 1.3.2
+
+- **The right file opens (browser version):** adding a file with the same name and size as one
+  already in EditFiles opened the stored one, so a file changed elsewhere could show its old
+  contents. EditFiles now compares the contents and adds the changed file next to the old one.
+- **Link previews:** other sites can show the EditFiles icon.
+- The Mac app has no changes other than the version number.
 
 ## What's new in 1.3.1
 
@@ -43,10 +51,10 @@ Pinned engines: <https://github.com/vinchtech/editfiles/releases/tag/engines-v1>
 
 | File | Size | SHA-256 |
 |---|---:|---|
-| `EditFiles-1.3.1-unsigned-aarch64.dmg` | 63.40 MB | `bc42a58469d68c95705f2e9569185175a1a347512e83b76bbf95f62b23210f7c` |
-| `EditFiles-1.3.1-unsigned-aarch64.zip` | 57.72 MB | `a0dc93849283e576ab03c4edc43b84de797922dc4462a7621c2abd118096df17` |
+| `EditFiles-1.3.2-unsigned-aarch64.dmg` | 63.40 MB | `bc42a58469d68c95705f2e9569185175a1a347512e83b76bbf95f62b23210f7c` |
+| `EditFiles-1.3.2-unsigned-aarch64.zip` | 57.72 MB | `a0dc93849283e576ab03c4edc43b84de797922dc4462a7621c2abd118096df17` |
 | `EditFiles-Manual-Test-Kit.zip` | 2.92 MB | `a98550a10e02c668e9f03f3bafe162d0076389ef61ebb3dfb87a7812297075a1` |
-| `EditFiles-1.3.1-unsigned-source.tar.xz` | 63.80 MB | `0e26aa4f454e789997aab5aa028f801badd8e6d6eaba16ad0019eec404f34b74` |
+| `EditFiles-1.3.2-unsigned-source.tar.xz` | 63.80 MB | `0e26aa4f454e789997aab5aa028f801badd8e6d6eaba16ad0019eec404f34b74` |
 
 `dist/SHA256SUMS` is generated alongside all four artifacts by `python3 scripts/package-macos-release.py`.
 

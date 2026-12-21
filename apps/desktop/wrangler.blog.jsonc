@@ -21,7 +21,7 @@
   ],
   "tail_consumers": [{ "service": "alertforapp" }],
   "vars": {
-    "APP_RELEASE": "1.3.1"
+    "APP_RELEASE": "1.3.2"
   },
   "observability": {
     "enabled": true,
