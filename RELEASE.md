@@ -51,10 +51,10 @@ Pinned engines: <https://github.com/vinchtech/editfiles/releases/tag/engines-v1>
 
 | File | Size | SHA-256 |
 |---|---:|---|
-| `EditFiles-1.3.2-unsigned-aarch64.dmg` | 63.40 MB | `bc42a58469d68c95705f2e9569185175a1a347512e83b76bbf95f62b23210f7c` |
-| `EditFiles-1.3.2-unsigned-aarch64.zip` | 57.72 MB | `a0dc93849283e576ab03c4edc43b84de797922dc4462a7621c2abd118096df17` |
-| `EditFiles-Manual-Test-Kit.zip` | 2.92 MB | `a98550a10e02c668e9f03f3bafe162d0076389ef61ebb3dfb87a7812297075a1` |
-| `EditFiles-1.3.2-unsigned-source.tar.xz` | 63.80 MB | `0e26aa4f454e789997aab5aa028f801badd8e6d6eaba16ad0019eec404f34b74` |
+| `EditFiles-1.3.2-unsigned-aarch64.dmg` | 63.40 MB | `e594bf38cb3e5570400fae5f1093ee283530742e5ff999ff93b1523d79cefbfd` |
+| `EditFiles-1.3.2-unsigned-aarch64.zip` | 57.72 MB | `73fff064444fd8fb096cb7452e949075ae316ff97af6ccfbcf044ac127d7991f` |
+| `EditFiles-Manual-Test-Kit.zip` | 2.92 MB | `eec2e0e1e8f972e63a176865e6ecccab234a22ec97619ba22b719caeef709a19` |
+| `EditFiles-1.3.2-unsigned-source.tar.xz` | 63.85 MB | `175c72e4c908e10f419aafaf89fb721f82a82841035f7703450c16d114e11923` |
 
 `dist/SHA256SUMS` is generated alongside all four artifacts by `python3 scripts/package-macos-release.py`.
 
