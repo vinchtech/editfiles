@@ -1,5 +1,5 @@
-// Engine delivery (docs/LARGE_FILES_PLAN.md Phase 4E), blog proxy, statsfor.app server events,
-// and alertfor.app error capture (server + same-origin browser relay).
+// Engine delivery (docs/LARGE_FILES_PLAN.md Phase 4E), blog proxy, the sponsors on /download,
+// statsfor.app server events, and alertfor.app error capture (server + same-origin browser relay).
 //
 // `scripts/stage-cloudflare.mjs` writes `engine-paths.json` with the exact build files it
 // moved to R2. Those paths are content-hashed (`/desk-assets/engines/<hash>/<name>/…`) and
@@ -8,6 +8,7 @@
 import enginePaths from "./engine-paths.json" with { type: "json" };
 import { blog, isBlogPath } from "./blog.js";
 import { captureError, handleClientErrorRelay } from "./alertfor.js";
+import { sponsors, withSponsors } from "./sponsors.js";
 import { trackServerError, trackServerEvent } from "./statsfor.js";
 
 const ENGINE_ROOT = "/desk-assets/engines/";
@@ -15,6 +16,7 @@ const CLIENT_ERROR_PATH = "/_ef/err";
 const R2_PATHS = new Set(enginePaths.paths ?? []);
 const ALIASES = new Map(Object.entries(enginePaths.aliases ?? {}));
 const CANONICAL_HOST = "editfiles.app";
+const DOWNLOAD_PATH = "/download";
 
 function runBg(ctx, promise) {
   if (ctx?.waitUntil) ctx.waitUntil(promise);
@@ -82,7 +84,7 @@ async function handleRequest(request, env, ctx) {
   }
 
   if (!R2_PATHS.has(url.pathname)) {
-    const response = await env.ASSETS.fetch(request);
+    const response = url.pathname === DOWNLOAD_PATH ? await downloadPage(url, env, ctx) : await env.ASSETS.fetch(request);
     if (canonical && request.method === "GET" && url.pathname === "/llms.txt" && response.ok) {
       runBg(ctx, trackServerEvent("llm_doc_fetch", "llms-txt", env));
     }
@@ -122,6 +124,25 @@ async function handleRequest(request, env, ctx) {
   headers.set("x-content-type-options", "nosniff");
   headers.set("cross-origin-resource-policy", "same-origin");
   return secure(new Response(request.method === "HEAD" ? null : object.body, { headers }));
+}
+
+/**
+ * The built download page with today's sponsors in its footer. The file can be the same while the
+ * sponsors are not, so the browser's ETag is not passed on, and the page is sent without one.
+ */
+async function downloadPage(url, env, ctx) {
+  const [file, list] = await Promise.all([
+    env.ASSETS.fetch(new Request(url)),
+    sponsors({
+      background: ctx?.waitUntil ? (promise) => ctx.waitUntil(promise) : undefined,
+      onError: (error) =>
+        runBg(ctx, captureError(error, { route: `GET ${url.pathname}`, context: { layer: "sponsors" } }, env)),
+    }),
+  ]);
+  if (!file.ok) return file;
+  const headers = new Headers(file.headers);
+  for (const name of ["etag", "last-modified", "content-length"]) headers.delete(name);
+  return new Response(withSponsors(await file.text(), list), { status: file.status, headers });
 }
 
 export default {

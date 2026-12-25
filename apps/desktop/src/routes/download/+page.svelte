@@ -41,6 +41,8 @@
   <footer class="public-foot">
     <span>EditFiles · GPL-3.0 · local by design</span>
     <span>No account. No upload. Cookieless usage stats and error reports on this site.</span>
+    <!-- The Worker fills this in (worker/sponsors.js). In the Mac app it stays empty. -->
+    <p id="sponsors" class="public-sponsors"></p>
   </footer>
 </div>
 
@@ -119,6 +121,23 @@
     color: var(--text-secondary);
     font-size: var(--text-xs);
   }
+  /* Sits as far from the line above as the lines above do from each other. The links are tall
+     enough to press, with space between them where the names take two lines. */
+  .public-sponsors {
+    flex: 1 0 100%;
+    margin: -5px 0;
+    line-height: 28px;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+  .public-sponsors:empty { display: none; }
+  .public-sponsors :global(a) {
+    padding: 4px 0;
+    color: inherit;
+    text-decoration-color: color-mix(in srgb, currentColor 80%, transparent);
+    text-underline-offset: 2px;
+  }
+  .public-sponsors :global(a:hover) { color: var(--text-primary); }
   @media (max-width: 620px) {
     .public-page { padding: 0 16px 30px; }
     .public-head { height: 58px; }

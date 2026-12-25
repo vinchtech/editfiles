@@ -5,7 +5,9 @@
 // wrangler.blog.jsonc), which runs on the route editfiles.app/blog* in front of the main one.
 
 export const BLOG_PATH = "/blog";
-const BLOG_ORIGIN = "https://cmsfor.app/h/site_40a65433bf697199a45f";
+/** This site at cmsfor.app. Its sponsors come from there too (worker/sponsors.js). */
+export const CMS_SITE = "site_40a65433bf697199a45f";
+const BLOG_ORIGIN = `https://cmsfor.app/h/${CMS_SITE}`;
 
 export function isBlogPath(pathname) {
   return pathname === BLOG_PATH || pathname.startsWith(`${BLOG_PATH}/`);
