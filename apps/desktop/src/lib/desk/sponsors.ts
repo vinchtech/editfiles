@@ -1,19 +1,25 @@
+/** One of the names in the panel on the desk. The list is kept at cmsfor.app, not here. */
 export interface Sponsor {
   name: string;
-  url: string;
+  href: string;
+  /** What it is, in a few words. Can be empty. */
   note: string;
 }
 
-export const SPONSORS: Sponsor[] = [
-  { name: "Manolea", url: "https://manolea.nl", note: "AI makers" },
-  { name: "LevitateOS", url: "https://levitateos.org", note: "Linux system" },
-  { name: "AcornOS", url: "https://levitateos.org/acorn", note: "Linux system" },
-  { name: "statsfor.app", url: "https://statsfor.app", note: "Analytics" },
-  { name: "shippibility", url: "https://shippibility.com", note: "Launch directory" },
-  { name: "rbee stream", url: "https://rbee.stream", note: "AI cloud" },
-  { name: "Restobesto", url: "https://restobesto.biz", note: "Restaurant posts" },
-  { name: "Factory", url: "https://sodaos.dev/factory", note: "Agent workspace" },
-];
+/**
+ * Today's sponsors, from this site itself (worker/sponsors.js). Without a list there is no panel:
+ * offline, and in the Mac app, which has no Worker.
+ */
+export async function loadSponsors(): Promise<Sponsor[]> {
+  try {
+    const response = await fetch("/_ef/sponsors", { headers: { accept: "application/json" } });
+    if (!response.ok) return [];
+    const { sponsors } = (await response.json()) as { sponsors?: Sponsor[] };
+    return Array.isArray(sponsors) ? sponsors.filter(({ href }) => href.startsWith("https://")) : [];
+  } catch {
+    return [];
+  }
+}
 
 export interface Wallpaper {
   id: string;

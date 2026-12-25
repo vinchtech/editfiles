@@ -1,15 +1,15 @@
-// The sponsors in the footer of /download. The owner keeps the list at cmsfor.app, which gives
-// a few names at a time and moves on to the next every three hours.
+// The sponsors on the desk. The owner keeps the list at cmsfor.app, which gives a few names at
+// a time and moves on to the next every three hours.
 //
-// The Worker asks for them itself, so the links are in the page and the visitor's browser never
-// contacts cmsfor.app. The request says nothing about the visitor.
+// The desk asks this site for them (SPONSORS_PATH), and the Worker asks cmsfor.app, so the
+// visitor's browser never contacts cmsfor.app. The request says nothing about the visitor.
 
 import { CMS_SITE } from "./blog.js";
 
-/** Five names fit on one line of the footer, and on two on a phone. */
-const ENDPOINT = `https://cmsfor.app/api/v1/sites/${CMS_SITE}/sponsors.json?show=5`;
-/** The empty paragraph the build leaves in the footer (src/routes/download/+page.svelte). */
-const SLOT = /(<p id="sponsors"[^>]*>)<\/p>/;
+/** Where the desk asks for the list (src/lib/desk/sponsors.ts). */
+export const SPONSORS_PATH = "/_ef/sponsors";
+/** The panel on the desk has two columns of four. */
+const ENDPOINT = `https://cmsfor.app/api/v1/sites/${CMS_SITE}/sponsors.json?show=8`;
 
 const FRESH_MS = 5 * 60_000;
 const RETRY_MS = 60_000;
@@ -19,12 +19,12 @@ const TIMEOUT_MS = 1500;
 function parse(body) {
   if (!Array.isArray(body?.sponsors)) throw new Error("cmsfor.app sent no list of sponsors");
   return body.sponsors.map((sponsor) => {
-    const { name, href } = sponsor ?? {};
+    const { name, href, category } = sponsor ?? {};
     if (typeof name !== "string" || !name.trim()) throw new Error("A sponsor has no name");
     if (typeof href !== "string" || !href.startsWith("https://") || !URL.canParse(href)) {
       throw new Error("A sponsor has no https link");
     }
-    return { name: name.trim(), href };
+    return { name: name.trim(), href, note: typeof category === "string" ? category.trim() : "" };
   });
 }
 
@@ -65,21 +65,3 @@ export function createSponsors(endpoint = ENDPOINT) {
 }
 
 export const sponsors = createSponsors();
-
-const ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
-const escapeHtml = (text) => text.replace(/[&<>"']/g, (character) => ESCAPES[character]);
-
-/** Up to this length a name stays on one line; a longer one may wrap. */
-const WHOLE_NAME = 30;
-const keepWhole = (name) => (name.length > WHOLE_NAME ? name : name.replaceAll(" ", "\u00a0"));
-
-/** Fills the empty paragraph with one sentence. Without sponsors it stays empty, and CSS hides it. */
-export function withSponsors(html, list) {
-  if (list.length === 0) return html;
-  const links = list.map(
-    ({ name, href }) => `<a href="${escapeHtml(href)}" rel="noopener">${escapeHtml(keepWhole(name))}</a>`,
-  );
-  const last = links.pop();
-  const names = links.length > 0 ? `${links.join(", ")} and ${last}` : last;
-  return html.replace(SLOT, (_, open) => `${open}Sponsors: ${names}</p>`);
-}

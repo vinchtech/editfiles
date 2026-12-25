@@ -1,4 +1,4 @@
-// Engine delivery (docs/LARGE_FILES_PLAN.md Phase 4E), blog proxy, the sponsors on /download,
+// Engine delivery (docs/LARGE_FILES_PLAN.md Phase 4E), blog proxy, the sponsors on the desk,
 // statsfor.app server events, and alertfor.app error capture (server + same-origin browser relay).
 //
 // `scripts/stage-cloudflare.mjs` writes `engine-paths.json` with the exact build files it
@@ -8,7 +8,7 @@
 import enginePaths from "./engine-paths.json" with { type: "json" };
 import { blog, isBlogPath } from "./blog.js";
 import { captureError, handleClientErrorRelay } from "./alertfor.js";
-import { sponsors, withSponsors } from "./sponsors.js";
+import { SPONSORS_PATH, sponsors } from "./sponsors.js";
 import { trackServerError, trackServerEvent } from "./statsfor.js";
 
 const ENGINE_ROOT = "/desk-assets/engines/";
@@ -16,7 +16,6 @@ const CLIENT_ERROR_PATH = "/_ef/err";
 const R2_PATHS = new Set(enginePaths.paths ?? []);
 const ALIASES = new Map(Object.entries(enginePaths.aliases ?? {}));
 const CANONICAL_HOST = "editfiles.app";
-const DOWNLOAD_PATH = "/download";
 
 function runBg(ctx, promise) {
   if (ctx?.waitUntil) ctx.waitUntil(promise);
@@ -71,6 +70,8 @@ async function handleRequest(request, env, ctx) {
     return secure(noindexOffCanonical(url, response));
   }
 
+  if (url.pathname === SPONSORS_PATH) return secure(noindexOffCanonical(url, await sponsorList(url, ctx, env)));
+
   // Old un-versioned URLs from a cached page: send them to the hashed path so both the
   // browser cache and the service worker key by the engine hash.
   const alias = ALIASES.get(url.pathname);
@@ -84,7 +85,7 @@ async function handleRequest(request, env, ctx) {
   }
 
   if (!R2_PATHS.has(url.pathname)) {
-    const response = url.pathname === DOWNLOAD_PATH ? await downloadPage(url, env, ctx) : await env.ASSETS.fetch(request);
+    const response = await env.ASSETS.fetch(request);
     if (canonical && request.method === "GET" && url.pathname === "/llms.txt" && response.ok) {
       runBg(ctx, trackServerEvent("llm_doc_fetch", "llms-txt", env));
     }
@@ -126,23 +127,14 @@ async function handleRequest(request, env, ctx) {
   return secure(new Response(request.method === "HEAD" ? null : object.body, { headers }));
 }
 
-/**
- * The built download page with today's sponsors in its footer. The file can be the same while the
- * sponsors are not, so the browser's ETag is not passed on, and the page is sent without one.
- */
-async function downloadPage(url, env, ctx) {
-  const [file, list] = await Promise.all([
-    env.ASSETS.fetch(new Request(url)),
-    sponsors({
-      background: ctx?.waitUntil ? (promise) => ctx.waitUntil(promise) : undefined,
-      onError: (error) =>
-        runBg(ctx, captureError(error, { route: `GET ${url.pathname}`, context: { layer: "sponsors" } }, env)),
-    }),
-  ]);
-  if (!file.ok) return file;
-  const headers = new Headers(file.headers);
-  for (const name of ["etag", "last-modified", "content-length"]) headers.delete(name);
-  return new Response(withSponsors(await file.text(), list), { status: file.status, headers });
+/** Today's sponsors for the desk. An empty list when cmsfor.app has none or doesn't answer. */
+async function sponsorList(url, ctx, env) {
+  const list = await sponsors({
+    background: ctx?.waitUntil ? (promise) => ctx.waitUntil(promise) : undefined,
+    onError: (error) =>
+      runBg(ctx, captureError(error, { route: `GET ${url.pathname}`, context: { layer: "sponsors" } }, env)),
+  });
+  return Response.json({ sponsors: list }, { headers: { "cache-control": "public, max-age=300" } });
 }
 
 export default {

@@ -2,7 +2,7 @@
   import { onMount, tick } from "svelte";
   import { get } from "svelte/store";
   import type { DeskWin, Doc, Point } from "./types";
-  import { SPONSORS, WALLPAPERS, wallpaperFile } from "./sponsors";
+  import { WALLPAPERS, loadSponsors, wallpaperFile, type Sponsor } from "./sponsors";
   import {
     docs, windows, icons, activeId, prefs, deskMode,
     initDesk, setDeskMetrics, openDoc, openPage, closeWindow, minimizeWindow,
@@ -110,6 +110,7 @@
     const bounds = win.bounds;
     return bounds.x < 112 && bounds.y < 300 && bounds.x + bounds.w > 20 && bounds.y + bounds.h > 24;
   });
+  let sponsors: Sponsor[] = [];
   $: sponsorsCovered = !wide ? visibleWindows.length > 0 :
     deskW > 0 &&
     $windows.some((win) => {
@@ -844,6 +845,7 @@
         history.replaceState(null, "", location.pathname);
       }
     })();
+    void loadSponsors().then((list) => { if (!cancelled) sponsors = list; });
     const stopTheme = followSystemTheme();
     // Another tab took over: stop writing here and offer to take it back.
     const onLostWriter = () => { blocked = true; };
@@ -981,26 +983,27 @@
         </button>
       {/each}
 
-      <section class="desk-sponsors" class:covered={sponsorsCovered} aria-label="Sponsored by">
-        <div class="desk-sponsors-head">
-          <span>Sponsored by</span>
-          <span>Sites we make</span>
-        </div>
-        <div class="desk-sponsor-grid">
-          {#each SPONSORS as sponsor}
-            <a
-              class="desk-sponsor"
-              href={sponsor.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              data-press={`sponsor-${sanitizeToken(sponsor.name) ?? "link"}`}
-            >
-              <b>{sponsor.name}</b>
-              <span>{sponsor.note}</span>
-            </a>
-          {/each}
-        </div>
-      </section>
+      {#if sponsors.length > 0}
+        <section class="desk-sponsors" class:covered={sponsorsCovered} aria-label="Sponsors">
+          <div class="desk-sponsors-head">
+            <span>Sponsors</span>
+          </div>
+          <div class="desk-sponsor-grid">
+            {#each sponsors as sponsor (sponsor.href)}
+              <a
+                class="desk-sponsor"
+                href={sponsor.href}
+                target="_blank"
+                rel="noopener"
+                data-press={`sponsor-${sanitizeToken(sponsor.name) ?? "link"}`}
+              >
+                <b>{sponsor.name}</b>
+                <span>{sponsor.note}</span>
+              </a>
+            {/each}
+          </div>
+        </section>
+      {/if}
     </main>
 
     <div class="desk-windows" id="desk-active" role="region" tabindex="-1" aria-label="Open windows" onfocus={onWindowsFocus}>
