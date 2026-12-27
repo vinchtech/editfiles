@@ -201,7 +201,7 @@
     { label: ACTIONS.backUp, icon: "download", run: exportBackup },
     { label: ACTIONS.restore, icon: "open", run: chooseBackup },
     ...(!isStandalone() ? [{ label: "Install EditFiles", icon: "install", run: installApp }] : []),
-    { label: "Get the Mac App", run: () => shortcut("download") },
+    { label: "Get the Desktop App", run: () => shortcut("download") },
     { label: PLACES.help, icon: "help", hint: "?", run: () => openHelp() },
     ...$docs.map((doc) => ({ label: doc.name, icon: docIcon(doc.kind, doc.ext), hint: "File", run: () => openFile(doc.id) })),
   ];
@@ -463,7 +463,7 @@
     ]);
   }
 
-  /** Dock bar: Files · Show Desktop · — · Settings · Get the Mac App · Help. */
+  /** Dock bar: Files · Show Desktop · — · Settings · Get the Desktop App · Help. */
   function dockMenu(x: number, y: number) {
     const { w, h } = metrics();
     openMenu(x, y, [
@@ -471,7 +471,7 @@
       { label: "Show Desktop", icon: "window", action: showDesktop },
       { separator: true },
       { label: PLACES.settings, icon: "sliders", action: () => settingsOpen.set(true) },
-      { label: "Get the Mac App", action: () => openPage("download", w, h) },
+      { label: "Get the Desktop App", action: () => openPage("download", w, h) },
       { label: PLACES.help, icon: "help", action: () => openHelp() },
     ]);
   }
@@ -1193,7 +1193,7 @@
       <button type="button" class="btn-outline" disabled={backupBusy} onclick={exportBackup}>{ACTIONS.backUp}</button>
       <button type="button" class="btn-outline" disabled={backupBusy} onclick={chooseBackup}>{ACTIONS.restore}</button>
     </div>
-    <p class="desk-note">A backup keeps your files, edits, windows and desktop icons in one file you can restore in another browser. The Mac app keeps files in a real folder instead.</p>
+    <p class="desk-note">A backup keeps your files, edits, windows and desktop icons in one file you can restore in another browser. The desktop app keeps files in a real folder instead.</p>
   {:else if helpSection === "sizes"}
     <h3>File sizes</h3>
     <p>{sizesHelp("web")}</p>
@@ -1217,7 +1217,7 @@
   {/if}
 
   <svelte:fragment slot="actions">
-    <button type="button" class="btn-outline" onclick={() => { const { w, h } = metrics(); closeHelp(); openPage("download", w, h); }}>Get the Mac App</button>
+    <button type="button" class="btn-outline" onclick={() => { const { w, h } = metrics(); closeHelp(); openPage("download", w, h); }}>Get the Desktop App</button>
     <button type="button" class="btn-primary" onclick={closeHelp}>Done</button>
   </svelte:fragment>
 </DeskDialog>

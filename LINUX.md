@@ -1,7 +1,7 @@
 # Linux
 
-Status: builds from source as a deb, an rpm and an AppImage for x86_64. No Linux download
-has been published yet, and the packages still need a check on real desktops.
+Status: a deb, an rpm and an AppImage for x86_64. The packages still need a check on real
+desktops. The release notes are in `RELEASE-LINUX.md`.
 
 ## What is in place
 
@@ -48,6 +48,18 @@ take minutes. The copy of the source, the engines and the compiled files are kep
 Packages without the source archive are for testing only: the GPL asks for the exact source
 of what is handed out. Publish both source archives next to the packages.
 
+## Release
+
+The Linux version has its own GitHub release, with the tag `v<version>-linux`.
+
+1. Update `RELEASE-LINUX.md`, and `linuxVersion` in `apps/desktop/src/lib/release.ts`.
+2. Commit and push, then run `scripts/linux/build.sh --test`. `git status` must be clean, or
+   there is no source archive.
+3. Make the tag on that commit and publish the release with `RELEASE-LINUX.md` as its text. Add
+   the three packages, both source archives and `SHA256SUMS-linux`. Leave "Set as the latest
+   release" off, so the Mac release keeps that place.
+4. Deploy the site last: its buttons link straight to these files.
+
 ## Install
 
 ```bash
@@ -78,7 +90,8 @@ and license files are in `/usr/lib/EditFiles/bin` and `/usr/lib/EditFiles/legal`
 
 ## Troubleshooting
 
-**Blank window on NVIDIA.** Start the app with:
+**Blank window on NVIDIA.** Start the app with this. For the AppImage, write its path in place of
+`editfiles`:
 
 ```bash
 __NV_DISABLE_EXPLICIT_SYNC=1 editfiles

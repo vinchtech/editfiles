@@ -21,3 +21,20 @@ export const RELEASE = {
     return `${this.repo}/releases/download/${this.tag}/EditFiles-${this.version}-aarch64.zip`;
   },
 } as const;
+
+/**
+ * The Linux release has a tag of its own, because the two apps are not always released together.
+ * Its version is written out here, so a version bump without Linux packages keeps the last link
+ * that works. Change it after the packages of a new version are on GitHub.
+ */
+const linuxVersion = "1.3.2";
+const linuxFile = (kind: string) =>
+  `${RELEASE.repo}/releases/download/v${linuxVersion}-linux/EditFiles-${linuxVersion}-x86_64.${kind}`;
+
+export const LINUX_RELEASE = {
+  version: linuxVersion,
+  page: `${RELEASE.repo}/releases/tag/v${linuxVersion}-linux`,
+  deb: linuxFile("deb"),
+  rpm: linuxFile("rpm"),
+  appImage: linuxFile("AppImage"),
+} as const;

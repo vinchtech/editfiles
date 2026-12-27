@@ -1,4 +1,4 @@
-import { RELEASE } from "../release";
+import { LINUX_RELEASE, RELEASE } from "../release";
 
 /** The one public origin. Canonicals, Open Graph URLs and the sitemap all use it. */
 export const SITE_URL = "https://editfiles.app";
@@ -33,7 +33,7 @@ export const websiteJsonLd = {
 };
 
 /** Structured data for the macOS app on /download. */
-export const desktopAppJsonLd = {
+export const macAppJsonLd = {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
   name: SITE_NAME,
@@ -50,4 +50,15 @@ export const desktopAppJsonLd = {
   license: LICENSE_URL,
   image: `${SITE_URL}/og/editfiles-download.jpg`,
   sameAs: [RELEASE.repo],
+};
+
+/** The same for the Linux app. */
+export const linuxAppJsonLd = {
+  ...macAppJsonLd,
+  description:
+    "A local-first file suite for Linux: edit PDFs, images, spreadsheets, text, video and archives in real folders. Open source under GPL-3.0.",
+  operatingSystem: "Linux x86_64 (Ubuntu 22.04 or later, Debian 12 or later, Fedora)",
+  softwareVersion: LINUX_RELEASE.version,
+  downloadUrl: LINUX_RELEASE.deb,
+  releaseNotes: LINUX_RELEASE.page,
 };

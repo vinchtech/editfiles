@@ -19,7 +19,7 @@ Source: <https://github.com/vinchtech/editfiles> · Releases: <https://github.co
 - **Document** — read-only text preview of DOCX/PPTX/ODT/ODP/EPUB/RTF with Copy All Text, Export as Text… and Open in Default App.
 - **Font** — sample text, glyph grid, family/style/version/glyph count, and Install Font on macOS and Linux.
 
-Saving: in the desktop app, Save writes into the open file where the format allows and keeps the opened version for 7 days so Revert to Original always works. Save a Copy… and Export… write new files next to the original. In the browser, Save keeps edits in browser storage and Download writes a file. See `docs/REDESIGN.md` for the full model and vocabulary.
+Saving: in the desktop app, Save writes into the open file where the format allows and keeps the version you opened, so Revert to Original works until you quit. Save a Copy… and Export… write new files next to the original. In the browser, Save keeps edits in browser storage and Download writes a file. See `docs/REDESIGN.md` for the full model and vocabulary.
 
 ## Run from source
 
@@ -81,7 +81,7 @@ On Linux (x86_64) one command builds the deb, rpm and AppImage in a container, w
 scripts/linux/build.sh
 ```
 
-No Linux download has been published yet. See `LINUX.md`.
+See `LINUX.md`; the Linux release notes are in `RELEASE-LINUX.md`.
 
 ## Verify
 
@@ -104,6 +104,7 @@ python3 scripts/smoke-macos-release.py
 - `RELEASE.md` — current release artifacts, verified features and single source of truth for known limits.
 - `PROGRAM_LOG.md` — block-by-block engine history and current state.
 - `WINDOWS.md` — Windows build, associations, verification matrix and blockers.
+- `RELEASE-LINUX.md` — release notes of the Linux version.
 - `LINUX.md` — Linux build, install, differences, troubleshooting and what is still to verify.
 - `SIGNING.md` — signing, notarization and updater checklist.
 - `THIRD_PARTY_NOTICES.md` — bundled engines and licenses.

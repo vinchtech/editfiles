@@ -20,11 +20,11 @@ const cards = [
   },
   {
     file: "editfiles-download",
-    headline: "EditFiles for Mac and the web",
+    headline: "EditFiles for Mac, Linux and the web",
     sub: "Free and open source. Your files stay on your computer.",
     shot: "desk-files-window.jpg",
     crop: 150,
-    chips: ["macOS 14.4+", "Web app", "GPL-3.0"],
+    chips: ["Mac", "Linux", "Web app", "GPL-3.0"],
   },
 ];
 

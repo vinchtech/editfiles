@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { RELEASE } from "../release";
+  import { LINUX_RELEASE, RELEASE } from "../release";
   import { COPY } from "./copy";
   import { installPrompt, isStandalone, requestInstall } from "./pwa";
   import { showToast } from "./ui";
@@ -10,11 +10,11 @@
   let installNote = "";
   // Read after mount: this page is prerendered, and the server cannot know how it was opened.
   let standalone = false;
-  /** Which row gets the one filled button: the Mac build on a Mac, the web app elsewhere. */
-  let platform: "mac" | "other" | null = null;
+  /** Which row gets the one filled button: the Mac build on a Mac, the deb on Linux, the web app elsewhere. */
+  let platform: "mac" | "linux" | "other" | null = null;
   onMount(() => {
     standalone = isStandalone();
-    platform = detectMac() ? "mac" : "other";
+    platform = detectMac() ? "mac" : detectLinux() ? "linux" : "other";
   });
 
   function detectMac(): boolean {
@@ -24,10 +24,15 @@
     return /mac/i.test(name) && !/iphone|ipad|ipod/i.test(nav.userAgent) && nav.maxTouchPoints < 2;
   }
 
+  /** A Linux computer the packages run on: not Android, ChromeOS or ARM. */
+  function detectLinux(): boolean {
+    return /^linux.*x86_64/i.test(navigator.platform) && !/android|cros/i.test(navigator.userAgent);
+  }
+
   $: macPrimary = platform === "mac";
+  $: linuxPrimary = platform === "linux";
   $: webPrimary = platform === "other";
 
-  const release = RELEASE.page;
   const repo = RELEASE.repo;
 
   async function install() {
@@ -56,6 +61,18 @@
     </div>
 
     <div class="dl-platform">
+      <div class="dl-platform-copy">
+        <b>Linux</b>
+        <span>64-bit Intel or AMD · Ubuntu 22.04+, Debian 12+, Fedora · {LINUX_RELEASE.version} · unsigned</span>
+      </div>
+      <div class="dl-platform-actions">
+        <a class={linuxPrimary ? "btn-primary" : "btn-outline"} href={LINUX_RELEASE.deb} target="_blank" rel="noopener noreferrer" data-event="download_linux_click" data-event-group="deb" data-press="linux-deb">Download DEB</a>
+        <a class="btn-outline" href={LINUX_RELEASE.rpm} target="_blank" rel="noopener noreferrer" data-event="download_linux_click" data-event-group="rpm" data-press="linux-rpm">RPM</a>
+        <a class="btn-outline" href={LINUX_RELEASE.appImage} target="_blank" rel="noopener noreferrer" data-event="download_linux_click" data-event-group="appimage" data-press="linux-appimage">AppImage</a>
+      </div>
+    </div>
+
+    <div class="dl-platform">
       <div class="dl-platform-copy"><b>Web app</b><span>{standalone ? "Installed on this device" : "Runs in this browser"}</span></div>
       <div class="dl-platform-actions">
         {#if onOpenFiles}
@@ -73,11 +90,6 @@
       <div class="dl-platform-copy"><b>Windows</b><span>Configured in CI, not interactively verified</span></div>
       <span class="dl-status">Not available yet</span>
     </div>
-
-    <div class="dl-platform muted">
-      <div class="dl-platform-copy"><b>Linux</b><span>x86_64 · builds from source as deb, rpm and AppImage</span></div>
-      <span class="dl-status">No download yet</span>
-    </div>
   </div>
 
   {#if installNote}<p class="dl-note" role="status">{installNote}</p>{/if}
@@ -86,7 +98,9 @@
     <p class="dl-note">To install the web app, use your browser’s Install app option, or Share → Add to Home Screen.</p>
   {/if}
 
-  <p class="dl-note">The macOS build is unsigned. On first launch, right-click the app and choose Open, or use System Settings → Privacy &amp; Security → Open Anyway. Check the release page for SHA-256 sums before installing.</p>
+  <p class="dl-note">The macOS build is unsigned. On first launch, right-click the app and choose Open, or use System Settings → Privacy &amp; Security → Open Anyway.</p>
+  <p class="dl-note">On Linux, choose DEB for Ubuntu and Debian, RPM for Fedora, or AppImage to run EditFiles without installing it. The release notes have the command for each. This first Linux version has not been checked on every desktop yet.</p>
+  <p class="dl-note">The release pages have SHA-256 sums to check a download.</p>
 
   <div class="dl-compare">
     <section>
@@ -100,8 +114,8 @@
   </div>
 
   <div class="dl-links">
-    <a href={release} target="_blank" rel="noopener noreferrer" data-press="release-notes">Release notes</a>
-    <a href={release} target="_blank" rel="noopener noreferrer" data-press="checksums">Checksums</a>
+    <a href={RELEASE.page} target="_blank" rel="noopener noreferrer" data-press="release-notes">Mac release notes and checksums</a>
+    <a href={LINUX_RELEASE.page} target="_blank" rel="noopener noreferrer" data-press="linux-release-notes">Linux release notes and checksums</a>
     <a href={repo} target="_blank" rel="noopener noreferrer" data-press="github-source">Source</a>
     <a href={`${repo}/blob/main/LICENSE`} target="_blank" rel="noopener noreferrer" data-press="gpl-license">GPL-3.0 license</a>
   </div>

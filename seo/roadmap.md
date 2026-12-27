@@ -15,7 +15,7 @@ Public pages: `/desk` (the web app) and `/download` (the comparison and download
 | 6 | Revenue | Absolute self-canonicals on the one canonical host. | `src/lib/seo/Seo.svelte`; origin in `src/lib/seo/site.ts`. Other hosts (workers.dev, previews) get `X-Robots-Tag: noindex` from the worker. |
 | 7 | Revenue | Open Graph and Twitter card tags. | `og:type/site_name/locale/url/title/description/image (+type, width, height, alt)` and `twitter:card=summary_large_image` with title, description, image and alt. |
 | 8 | Revenue | 1200x630 OG images from the real product, under 350 KB. | `static/og/editfiles-web-app.jpg` (69 KB) and `static/og/editfiles-download.jpg` (52 KB), built from real desk screenshots by `node apps/desktop/scripts/make-og-images.mjs`. |
-| 9 | Revenue | H1 that matches the page topic. `/download` said "Choose how you want to work." | Now "Get EditFiles for your Mac, or use it in your browser." `/desk` has an H1 in its intro. |
+| 9 | Revenue | H1 that matches the page topic. `/download` said "Choose how you want to work." | Now "Get EditFiles for Mac or Linux, or use it in your browser." `/desk` has an H1 in its intro. |
 | 10 | Revenue | Facts on the page match the product. `/download` linked 1.0.0 while 1.1.0 is the latest release. | Version and asset URLs come from `src/lib/release.ts`, used by the page and its structured data. |
 | 11 | Revenue | robots.txt that allows crawling and names the sitemap. | `static/robots.txt`: allow all, AI assistants included. |
 | 12 | Revenue | XML sitemap of the indexable pages. | `static/sitemap.xml`: `/desk`, `/download`. |

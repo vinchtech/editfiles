@@ -306,7 +306,7 @@ export function openPage(
   const titles: Record<PageKind, string> = {
     welcome: "Welcome",
     files: "Files",
-    download: "Get the Mac App",
+    download: "Get the Desktop App",
     generator: "Templates",
     batch: "Batch",
   };

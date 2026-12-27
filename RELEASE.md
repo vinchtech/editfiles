@@ -203,9 +203,9 @@ documents are included.
   macOS-only HEIC scoping are in the repo, but no Windows 10/11 host/VM or GitHub
   remote run has verified installation, DPI, codecs, or Windows Authenticode
   signing yet. See `WINDOWS.md`.
-- **Linux is built from source; nothing has been published.** `scripts/linux/build.sh`
-  makes an x86_64 deb, rpm and AppImage. They were only started in the build container,
-  on a virtual screen, and not yet checked on real desktops. They are not signed, and
+- **Linux has its own release** (`RELEASE-LINUX.md`). `scripts/linux/build.sh`
+  makes an x86_64 deb, rpm and AppImage. They were only started in containers (Ubuntu
+  22.04, Debian 12 and Fedora 45), on a virtual screen, and not yet checked on real desktops. They are not signed, and
   ARM is not built. See `LINUX.md`.
 - **DOC and PPT** require a headless LibreOffice engine; opening them displays an
   honest read-only message. Office layout editing and Office → PDF conversion are

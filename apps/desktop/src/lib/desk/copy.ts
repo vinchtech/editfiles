@@ -5,7 +5,7 @@ export const COPY = {
     body: "Open a PDF, image, spreadsheet or text file. Make your changes, convert it, and save a copy. Everything stays on this computer.",
     primary: "Go to Files",
     secondary: "Help",
-    download: "Get the Mac App",
+    download: "Get the Desktop App",
   },
   files: {
     title: "Files",
@@ -15,7 +15,7 @@ export const COPY = {
     empty: "No files match.",
   },
   download: {
-    title: "Get EditFiles for your Mac, or use it in your browser.",
+    title: "Get EditFiles for Mac or Linux, or use it in your browser.",
     browserTitle: "In your browser",
     browserLines: [
       "No install. Open a file and go.",
@@ -29,7 +29,7 @@ export const COPY = {
       "Your workspace lives in a real folder on your disk, and your originals stay where they are.",
       "Adds native file handling and faster engine sidecars.",
       "No browser storage limits.",
-      "macOS 14.4+ on Apple Silicon today. Windows is configured but not verified. Linux builds from source; there is no download yet.",
+      "For macOS 14.4+ on Apple Silicon, and for 64-bit Intel and AMD computers with Linux. There is no Windows version yet.",
     ],
   },
 };

@@ -3,18 +3,18 @@
   import { initPwa } from "$lib/desk/pwa";
   import { onMount } from "svelte";
   import Seo from "$lib/seo/Seo.svelte";
-  import { desktopAppJsonLd } from "$lib/seo/site";
+  import { linuxAppJsonLd, macAppJsonLd } from "$lib/seo/site";
 
   onMount(initPwa);
 </script>
 
 <Seo
-  title="Download EditFiles: Free Local File Editor for Mac"
-  description="Get EditFiles for macOS (Apple Silicon) or open the web app. Edit PDFs, images, sheets, text and video on your computer. Free, open source, no account."
+  title="Download EditFiles: File Editor for Mac and Linux"
+  description="Get EditFiles for Mac or Linux, or open the web app. Edit PDFs, images, sheets, text and video on your computer. Free, open source, no account."
   path="/download"
   image="/og/editfiles-download.jpg"
-  imageAlt="EditFiles for macOS and the web: the file desk with PDF, spreadsheet, text and image files, next to the app icon."
-  jsonLd={[desktopAppJsonLd]}
+  imageAlt="EditFiles for Mac, Linux and the web: the file desk with PDF, spreadsheet, text and image files, next to the app icon."
+  jsonLd={[macAppJsonLd, linuxAppJsonLd]}
 />
 <svelte:head>
   <meta name="theme-color" content="#f4f2ed" />
