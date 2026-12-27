@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::process::Command;
 use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Manager};
 
@@ -197,28 +198,7 @@ fn waveform_blocking(app: &AppHandle, source: &str, job: &str) -> Result<MediaPe
     let mut builder = PeakBuilder::new(expected_samples, bucket_count);
 
     let mut command = engine_command(app, "ffmpeg")?;
-    command
-        .args([
-            "-y",
-            "-nostdin",
-            "-hide_banner",
-            "-loglevel",
-            "error",
-            "-i",
-        ])
-        .arg(&source_path)
-        .args([
-            "-map",
-            "0:a:0",
-            "-vn",
-            "-ac",
-            "1",
-            "-ar",
-            &WAVEFORM_RATE.to_string(),
-            "-f",
-            "s16le",
-            "pipe:1",
-        ]);
+    waveform_arguments(&mut command, &source_path);
 
     run_pcm_job(
         app,
@@ -245,6 +225,32 @@ fn waveform_blocking(app: &AppHandle, source: &str, job: &str) -> Result<MediaPe
     write_atomic(&directory.join("waveform.json"), &data)?;
     let _ = write_manifest(app, &directory, &source_path);
     Ok(peaks)
+}
+
+/// Ask ffmpeg for the sound as plain 16-bit samples on its standard output.
+fn waveform_arguments(command: &mut Command, source: &Path) {
+    command
+        .args([
+            "-y",
+            "-nostdin",
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-i",
+        ])
+        .arg(source)
+        .args([
+            "-map",
+            "0:a:0",
+            "-vn",
+            "-ac",
+            "1",
+            "-ar",
+            &WAVEFORM_RATE.to_string(),
+            "-f",
+            "s16le",
+            "pipe:1",
+        ]);
 }
 
 struct PeakBuilder {
@@ -420,7 +426,15 @@ fn proxy_blocking(app: &AppHandle, source: &str, job: &str) -> Result<MediaArtif
     }
 
     let directory = cache_directory(app, &source_path, true)?;
-    let name = if info.video { "proxy.mp4" } else { "proxy.m4a" };
+    // On Linux the player only has the decoders the distribution ships, and many leave out
+    // H.264 and AAC. VP9 and Opus are in the standard set everywhere.
+    let open_formats = cfg!(target_os = "linux");
+    let name = match (open_formats, info.video) {
+        (true, true) => "proxy.webm",
+        (true, false) => "proxy-audio.webm",
+        (false, true) => "proxy.mp4",
+        (false, false) => "proxy.m4a",
+    };
     if let Some(path) = cache_hit(&directory, name) {
         let artifact = if info.video {
             let probe = media_info(app, &path).ok();
@@ -438,7 +452,7 @@ fn proxy_blocking(app: &AppHandle, source: &str, job: &str) -> Result<MediaArtif
         return Ok(artifact);
     }
 
-    let extension = if info.video { "mp4" } else { "m4a" };
+    let extension = name.rsplit('.').next().unwrap_or("mp4");
     let temp = temp_output(&directory, job, extension);
     let mut command = engine_command(app, "ffmpeg")?;
     command
@@ -460,33 +474,36 @@ fn proxy_blocking(app: &AppHandle, source: &str, job: &str) -> Result<MediaArtif
             "0:a:0?",
             "-vf",
             "scale=w=min(1280\\,iw):h=min(720\\,ih):force_original_aspect_ratio=decrease:force_divisible_by=2",
-            "-c:v",
-            "libx264",
-            "-preset",
-            "veryfast",
-            "-crf",
-            "22",
             "-pix_fmt",
             "yuv420p",
-            "-c:a",
-            "aac",
-            "-b:a",
-            "128k",
-            "-movflags",
-            "+faststart",
         ]);
+        if open_formats {
+            command.args([
+                "-c:v",
+                "libvpx-vp9",
+                "-deadline",
+                "realtime",
+                "-cpu-used",
+                "8",
+                "-row-mt",
+                "1",
+                "-crf",
+                "32",
+                "-b:v",
+                "0",
+            ]);
+        } else {
+            command.args(["-c:v", "libx264", "-preset", "veryfast", "-crf", "22"]);
+        }
     } else {
-        command.args([
-            "-map",
-            "0:a:0",
-            "-vn",
-            "-c:a",
-            "aac",
-            "-b:a",
-            "160k",
-            "-movflags",
-            "+faststart",
-        ]);
+        command.args(["-map", "0:a:0", "-vn"]);
+    }
+    if open_formats {
+        // Two channels: Opus refuses some surround layouts.
+        command.args(["-c:a", "libopus", "-b:a", "128k", "-ac", "2"]);
+    } else {
+        command.args(["-c:a", "aac", "-b:a", if info.video { "128k" } else { "160k" }]);
+        command.args(["-movflags", "+faststart"]);
     }
     command.args(["-progress", "pipe:1", "-nostats"]).arg(&temp);
 
@@ -599,5 +616,71 @@ mod tests {
         builder.push_bytes(&bytes[..3]);
         builder.push_bytes(&bytes[3..]);
         assert_eq!(builder.total_samples, 4);
+    }
+
+    /// The bundled ffmpeg has only the parts its build script names, so the maths above can be
+    /// right while the engine cannot give the samples at all.
+    #[test]
+    #[cfg_attr(target_os = "macos", ignore = "the pinned Mac engine (engines-v1) is older")]
+    fn the_engine_gives_waveform_samples() {
+        let Some(ffmpeg) = crate::media_edit::ffmpeg_for_test() else {
+            return;
+        };
+        let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../fixtures/sample.wav");
+        let mut command = Command::new(ffmpeg);
+        waveform_arguments(&mut command, &fixture);
+        let output = command.output().expect("run ffmpeg");
+        assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+        let mut builder = PeakBuilder::new(output.stdout.len() as u64 / 2, 400);
+        builder.push_bytes(&output.stdout);
+        assert!(builder.total_samples > 1_000);
+        assert!(builder.finish().iter().any(|peak| peak[1] > 0.01));
+    }
+
+    /// Fast copy writes a file in the format it came in, so the engine needs them all.
+    #[test]
+    #[cfg_attr(target_os = "macos", ignore = "the pinned Mac engine (engines-v1) is older")]
+    fn the_engine_writes_every_fast_copy_format() {
+        let Some(ffmpeg) = crate::media_edit::ffmpeg_for_test() else {
+            return;
+        };
+        let output = Command::new(ffmpeg).args(["-hide_banner", "-muxers"]).output().expect("run ffmpeg");
+        let list = String::from_utf8_lossy(&output.stdout).into_owned();
+        let known: Vec<&str> = list.lines().filter_map(|line| line.split_whitespace().nth(1)).collect();
+        for name in [
+            "mp4", "mov", "webm", "matroska", "avi", "asf", "flv", "mpeg", // video
+            "mp3", "wav", "ogg", "opus", "flac", "ipod", "adts", "aiff", // sound
+        ] {
+            assert!(known.contains(&name), "{name} is missing from:\n{list}");
+        }
+    }
+
+    /// Formats that need a decoder of their own in the engine.
+    #[test]
+    #[cfg_attr(target_os = "macos", ignore = "the pinned Mac engine (engines-v1) is older")]
+    fn the_engine_reads_every_added_codec() {
+        let Some(ffmpeg) = crate::media_edit::ffmpeg_for_test() else {
+            return;
+        };
+        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../fixtures/codecs");
+        for name in ["av1.webm", "prores.mov", "mp2.mpg", "ac3.mkv"] {
+            let source = folder.join(name);
+            let mut sound = Command::new(&ffmpeg);
+            waveform_arguments(&mut sound, &source);
+            let sound = sound.output().expect("run ffmpeg");
+            assert!(sound.stdout.len() > 8_000, "{name}: {}", String::from_utf8_lossy(&sound.stderr));
+
+            let picture = std::env::temp_dir().join(format!("editfiles-codec-{}-{name}.png", std::process::id()));
+            let output = Command::new(&ffmpeg)
+                .args(["-y", "-nostdin", "-loglevel", "error", "-i"])
+                .arg(&source)
+                .args(["-map", "0:v:0", "-frames:v", "1"])
+                .arg(&picture)
+                .output()
+                .expect("run ffmpeg");
+            let size = image::image_dimensions(&picture).ok();
+            let _ = fs::remove_file(&picture);
+            assert_eq!(size, Some((128, 96)), "{name}: {}", String::from_utf8_lossy(&output.stderr));
+        }
     }
 }

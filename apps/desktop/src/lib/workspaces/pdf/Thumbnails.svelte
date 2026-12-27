@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { keys } from "../../vocabulary";
   import type { PDFDocumentProxy } from "pdfjs-dist";
   import { renderPdfThumbnail } from "../../pdf/pdfjs";
 
@@ -201,7 +202,7 @@
           role="option"
           aria-selected={selection.has(number)}
           draggable="true"
-          title="Click to select, Shift- or ⌘-click to select more, drag to reorder"
+          title={keys("Click to select, Shift- or ⌘-click to select more, drag to reorder")}
           onclick={(event) => onSelect(event, number)}
           oncontextmenu={(event) => onMenu(event, number)}
           ondragstart={(event) => onDragStart(event, number)}

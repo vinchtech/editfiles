@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { SUPPORTED_EXTENSIONS } from "../lib/platform/tauri/dialogs";
   import { onMount, tick } from "svelte";
   import ShellBar from "../lib/ShellBar.svelte";
   import { formatBytes } from "../lib/format";
@@ -91,23 +92,6 @@
     run: () => void | Promise<void>;
   };
 
-  const SUPPORTED_EXTENSIONS = [
-    "pdf", "docx", "doc", "odt", "rtf", "txt", "md", "markdown", "epub",
-    "xlsx", "xls", "ods", "csv", "tsv", "pptx", "ppt", "odp",
-    "jpg", "jpeg", "png", "gif", "webp", "avif", "heic", "heif", "tiff", "tif", "bmp", "svg",
-    "ico", "psd",
-    "mp3", "wav", "ogg", "flac", "m4a", "aac", "opus", "aiff", "wma",
-    "mp4", "mov", "webm", "avi", "mkv", "m4v", "wmv", "flv", "mpeg", "mpg",
-    "json", "jsonc", "geojson", "ndjson", "jsonl",
-    "xml", "yaml", "yml", "toml", "ini", "cfg", "conf", "env", "properties", "plist",
-    "html", "htm", "css", "scss", "less",
-    "js", "mjs", "cjs", "jsx", "ts", "tsx", "vue", "svelte",
-    "sql", "py", "rb", "go", "rs", "java", "kt", "c", "h", "cc", "cpp", "hpp", "cs", "swift",
-    "php", "lua", "pl", "r", "dart", "scala",
-    "sh", "bash", "zsh", "fish", "ps1", "bat",
-    "graphql", "proto", "log", "diff", "patch", "gitignore", "editorconfig", "npmrc", "srt", "vtt", "lock",
-    "zip", "rar", "7z", "tar", "gz", "tgz", "ttf", "otf", "woff", "woff2",
-  ];
 
   function extensionOf(name: string): string {
     const dot = name.lastIndexOf(".");
@@ -410,8 +394,9 @@
     { id: "combine", label: ACTIONS.combinePdfs, detail: "Pick PDFs and put them in order", run: () => openCombine() },
     { id: "batch", label: ACTIONS.batch, detail: "Resize, convert or clean up many images, videos, audio, text or spreadsheet files", run: startBatch },
     { id: "compress-files", label: ACTIONS.compressFiles, detail: "Put files into one ZIP archive", run: compressFiles },
-    { id: "home", label: PLACES.home, shortcut: isMac ? "⇧⌘H" : undefined, run: goHome },
-    { id: "settings", label: `${PLACES.settings}…`, detail: APPEARANCE.label, shortcut: isMac ? "⌘," : undefined, run: openSettings },
+    { id: "home", label: PLACES.home, shortcut: isMac ? "⇧⌘H" : "Ctrl+Shift+H", run: goHome },
+    { id: "settings", label: `${PLACES.settings}…`, detail: APPEARANCE.label, shortcut: isMac ? "⌘," : "Ctrl+,", run: openSettings },
+    ...(isMac ? [] : [{ id: "quit", label: ACTIONS.quit, shortcut: "Ctrl+Q", run: quitApp }]),
     { id: "formats", label: "Supported file types", run: openFormats },
     { id: "help", label: "EditFiles Help", run: openHelp },
     { id: "shortcuts", label: "Keyboard shortcuts", run: openShortcuts },
@@ -987,7 +972,7 @@
       return;
     }
     try {
-      const { open } = await import("@tauri-apps/plugin-dialog");
+      const { open } = await import("../lib/platform/tauri/dialogs");
       const allFilters = [
         { name: "Supported files", extensions: SUPPORTED_EXTENSIONS },
         { name: "PDF", extensions: ["pdf"] },
@@ -1313,7 +1298,7 @@
   /** Compress Files…: pick files, write one ZIP beside the first, like Finder's Compress. */
   async function compressFiles() {
     try {
-      const { open, save } = await import("@tauri-apps/plugin-dialog");
+      const { open, save } = await import("../lib/platform/tauri/dialogs");
       const picked = await open({ multiple: true, directory: false });
       const sources = Array.isArray(picked) ? picked : picked ? [picked] : [];
       if (!sources.length) return;
@@ -1703,7 +1688,7 @@
     // macOS gets the remaining shortcuts from the real menu bar.
     if ((document.documentElement.dataset.os ?? "macos") === "macos") return;
 
-    if (key === "k") {
+    if (key === "k" && !event.shiftKey && !event.altKey) {
       event.preventDefault();
       openSearch();
     } else if (key === "n" && !event.shiftKey) {
@@ -1716,16 +1701,6 @@
       event.preventDefault();
       if (event.shiftKey) saveCopyNow();
       else saveNow();
-    } else if (key === "z") {
-      if (isEditableFocus()) return;
-      event.preventDefault();
-      if (mode === "media") {
-        if (event.shiftKey) mediaWorkspace?.redo();
-        else mediaWorkspace?.undo();
-      } else if (doc?.kind === "image") {
-        if (event.shiftKey) fileWorkspace?.redo();
-        else fileWorkspace?.undo();
-      }
     } else if (key === "e" && event.shiftKey) {
       event.preventDefault();
       exportNow();
@@ -1733,6 +1708,46 @@
       event.preventDefault();
       if (mode === "pdf" || mode === "media") closeFile();
       else closeWindow();
+    } else if (key === "q") {
+      event.preventDefault();
+      void quitApp();
+    } else if (key === ",") {
+      event.preventDefault();
+      openSettings();
+    } else if (key === "h" && event.shiftKey) {
+      event.preventDefault();
+      goHome();
+    } else if (!event.defaultPrevented) {
+      // The editor and the grid answer these themselves while they have the focus.
+      const id = menuShortcut(event, key);
+      if (!id) return;
+      event.preventDefault();
+      handleMenu(id);
+    }
+  }
+
+  /** The menu command behind a shortcut that only the Mac menu bar has as a menu item. */
+  function menuShortcut(event: KeyboardEvent, key: string): string | undefined {
+    if (key === "z") return isEditableFocus() ? undefined : event.shiftKey ? "redo" : "undo";
+    if (event.altKey) return { f: "find-replace", g: "go-to-page" }[key];
+    if (key === "g") return event.shiftKey ? "find-previous" : "find-next";
+    // "+" needs Shift on most keyboards.
+    if (key === "+" || key === "=") return "zoom-in";
+    if (event.shiftKey) return undefined;
+    if (key === "l" || key === "r") {
+      const tool = key === "l" ? "rotate-left" : "rotate-right";
+      return !isEditableFocus() && toolsFor(doc?.kind).includes(tool) ? `tool:${tool}` : undefined;
+    }
+    return { f: "find", "0": "zoom-actual", "-": "zoom-out", "9": "zoom-fit" }[key];
+  }
+
+  /** Quit every window; those with unsaved edits ask first. */
+  async function quitApp() {
+    try {
+      const { invoke } = await import("@tauri-apps/api/core");
+      await invoke("quit_app");
+    } catch {
+      // Browser preview.
     }
   }
 

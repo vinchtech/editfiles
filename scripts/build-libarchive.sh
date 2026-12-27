@@ -95,6 +95,11 @@ if [[ "$(uname -s)" == "Darwin" ]]; then
     -DZLIB_LIBRARY="$SDK_PATH/usr/lib/libz.tbd"
     -DZLIB_INCLUDE_DIR="$SDK_PATH/usr/include"
   )
+elif [[ "$(uname -s)" == "Linux" ]]; then
+  # Static zlib, so bsdtar needs only glibc at run time.
+  ZLIB_STATIC="$(${CC:-gcc} -print-file-name=libz.a)"
+  [[ -f "$ZLIB_STATIC" ]] || { echo "Static zlib (libz.a) is missing; install zlib1g-dev." >&2; exit 1; }
+  CMAKE_ARGS+=(-DZLIB_LIBRARY="$ZLIB_STATIC")
 fi
 
 if command -v ninja >/dev/null 2>&1; then
@@ -131,6 +136,13 @@ if [[ "$(uname -s)" == "Darwin" ]]; then
   fi
   if otool -L "$DEST" | grep -E '/opt/homebrew/|/usr/local/'; then
     echo "bsdtar links a non-system library!" >&2
+    exit 1
+  fi
+elif [[ "$(uname -s)" == "Linux" ]]; then
+  strip "$DEST"
+  chmod 0755 "$DEST"
+  if readelf -d "$DEST" | grep NEEDED | grep -vE '\[(libc|libm|libmvec|libpthread|libdl|librt|ld-linux-x86-64)\.so\.[0-9]+\]'; then
+    echo "bsdtar links a library outside glibc!" >&2
     exit 1
   fi
 fi

@@ -29,7 +29,7 @@ export const COPY = {
       "Your workspace lives in a real folder on your disk, and your originals stay where they are.",
       "Adds native file handling and faster engine sidecars.",
       "No browser storage limits.",
-      "macOS 14.4+ on Apple Silicon today. Windows is configured but not verified.",
+      "macOS 14.4+ on Apple Silicon today. Windows is configured but not verified. Linux builds from source; there is no download yet.",
     ],
   },
 };

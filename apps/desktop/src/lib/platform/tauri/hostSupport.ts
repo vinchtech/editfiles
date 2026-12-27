@@ -20,6 +20,17 @@ export function freshAssetUrl(path: string): string {
   return `${base}${base.includes("?") ? "&" : "?"}v=${Date.now()}-${assetUrlNonce}`;
 }
 
+/**
+ * The address of a video or sound for the player. On Linux the player reads the file itself
+ * and takes a query as part of the file name, so there the address changes through extra
+ * "/." steps, which lead to the same file.
+ */
+export function freshMediaUrl(path: string): string {
+  if (document.documentElement.dataset.os !== "linux") return freshAssetUrl(path);
+  assetUrlNonce += 1;
+  return convertFileSrc("/.".repeat(assetUrlNonce % 8) + path);
+}
+
 /** The open file, as FileWorkspace knows it. */
 export interface HostDoc {
   path: string;
@@ -81,7 +92,7 @@ export function saveError(error: unknown, fallback: string): never {
 export async function copyFile(context: HostContext) {
   const { doc } = context;
   try {
-    const { save } = await import("@tauri-apps/plugin-dialog");
+    const { save } = await import("./dialogs");
     const dot = doc.name.lastIndexOf(".");
     const extension = dot >= 0 ? doc.name.slice(dot + 1) : "bin";
     const destination = await save({

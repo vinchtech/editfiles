@@ -1,0 +1,163 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "targets": [
+      "deb",
+      "rpm",
+      "appimage"
+    ],
+    "shortDescription": "Edit and convert files on your own computer",
+    "longDescription": "EditFiles edits and converts PDFs, images, spreadsheets, text, video, audio and archives in your own folders. There is no account and nothing is uploaded.",
+    "homepage": "https://editfiles.app",
+    "icon": [
+      "icons/32x32.png",
+      "icons/64x64.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.png"
+    ],
+    "linux": {
+      "deb": {
+        "section": "utils",
+        "recommends": [
+          "gstreamer1.0-plugins-good",
+          "gstreamer1.0-plugins-bad",
+          "gstreamer1.0-libav"
+        ],
+        "files": {
+          "/usr/share/metainfo/site.editfiles.app.metainfo.xml": "linux/site.editfiles.app.metainfo.xml"
+        }
+      },
+      "rpm": {
+        "recommends": [
+          "gstreamer1-plugins-good",
+          "gstreamer1-plugins-bad-free",
+          "gstreamer1-plugin-libav"
+        ],
+        "files": {
+          "/usr/share/metainfo/site.editfiles.app.metainfo.xml": "linux/site.editfiles.app.metainfo.xml"
+        }
+      },
+      "appimage": {
+        "bundleMediaFramework": true
+      }
+    },
+    "fileAssociations": [
+      {
+        "ext": [
+          "pdf"
+        ],
+        "name": "PDF document",
+        "mimeType": "application/pdf"
+      },
+      {
+        "ext": [
+          "png",
+          "jpg",
+          "jpeg",
+          "gif",
+          "webp",
+          "avif",
+          "bmp",
+          "tif",
+          "tiff",
+          "ico",
+          "svg"
+        ],
+        "name": "Image",
+        "mimeType": "image/png;image/jpeg;image/gif;image/webp;image/avif;image/bmp;image/tiff;image/vnd.microsoft.icon;image/x-icon;image/svg+xml"
+      },
+      {
+        "ext": [
+          "docx",
+          "doc",
+          "odt",
+          "rtf",
+          "epub",
+          "pptx",
+          "ppt",
+          "odp"
+        ],
+        "name": "Document",
+        "mimeType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document;application/msword;application/vnd.oasis.opendocument.text;application/rtf;text/rtf;application/epub+zip;application/vnd.openxmlformats-officedocument.presentationml.presentation;application/vnd.ms-powerpoint;application/vnd.oasis.opendocument.presentation"
+      },
+      {
+        "ext": [
+          "xlsx",
+          "xls",
+          "ods",
+          "csv",
+          "tsv"
+        ],
+        "name": "Spreadsheet",
+        "mimeType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;application/vnd.ms-excel;application/vnd.oasis.opendocument.spreadsheet;text/csv;text/tab-separated-values"
+      },
+      {
+        "ext": [
+          "txt",
+          "md",
+          "json",
+          "xml",
+          "yaml",
+          "yml",
+          "html",
+          "css",
+          "js",
+          "ts",
+          "py",
+          "rs",
+          "sql"
+        ],
+        "name": "Text file",
+        "mimeType": "text/plain;text/markdown;application/json;application/xml;text/xml;application/yaml;application/x-yaml;text/html;text/css;text/javascript;application/javascript;text/x-typescript;text/x-python;text/x-python3;text/rust;application/sql;text/x-sql"
+      },
+      {
+        "ext": [
+          "zip",
+          "tar",
+          "gz",
+          "tgz",
+          "7z",
+          "rar"
+        ],
+        "name": "Archive",
+        "mimeType": "application/zip;application/x-tar;application/gzip;application/x-compressed-tar;application/x-7z-compressed;application/vnd.rar;application/x-rar"
+      },
+      {
+        "ext": [
+          "mp3",
+          "wav",
+          "ogg",
+          "flac",
+          "m4a",
+          "aac",
+          "opus",
+          "aiff",
+          "wma",
+          "mp4",
+          "mov",
+          "webm",
+          "avi",
+          "mkv",
+          "m4v",
+          "wmv",
+          "flv",
+          "mpeg",
+          "mpg"
+        ],
+        "name": "Media file",
+        "mimeType": "audio/mpeg;audio/x-wav;audio/vnd.wave;audio/ogg;audio/flac;audio/mp4;audio/aac;audio/x-opus+ogg;audio/x-aiff;audio/x-ms-wma;video/mp4;video/quicktime;video/webm;video/x-msvideo;video/vnd.avi;video/x-matroska;video/x-m4v;video/x-ms-wmv;video/x-flv;video/mpeg"
+      },
+      {
+        "ext": [
+          "ttf",
+          "otf",
+          "woff",
+          "woff2"
+        ],
+        "name": "Font",
+        "mimeType": "font/ttf;font/otf;font/woff;font/woff2"
+      }
+    ]
+  }
+}

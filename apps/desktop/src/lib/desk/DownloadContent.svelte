@@ -75,8 +75,8 @@
     </div>
 
     <div class="dl-platform muted">
-      <div class="dl-platform-copy"><b>Linux</b><span>No build yet</span></div>
-      <span class="dl-status">Not supported</span>
+      <div class="dl-platform-copy"><b>Linux</b><span>x86_64 · builds from source as deb, rpm and AppImage</span></div>
+      <span class="dl-status">No download yet</span>
     </div>
   </div>
 

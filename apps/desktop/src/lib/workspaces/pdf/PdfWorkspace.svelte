@@ -860,14 +860,16 @@
     if (host.printFile) {
       // The system panel prints the real file; there is nothing here to stop mid-way.
       startJob("print", "Preparing to print…", false);
+      let printed = true;
       try {
-        await host.printFile(doc.name, { onProgress: updateJob });
+        printed = await host.printFile(doc.name, { onProgress: updateJob });
       } catch (err) {
         host.notify(err instanceof Error ? err.message : "The print view could not be prepared.");
       } finally {
         finishJob();
       }
-      return;
+      if (printed) return;
+      // This system can't print the file itself: print the pages as images, below.
     }
     if (printLimit && total > printLimit) {
       host.notify(`Printing is limited to ${printLimit} pages per copy.`);

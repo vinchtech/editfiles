@@ -1,0 +1,92 @@
+name: Linux build
+
+on:
+  # A full build takes long, and GitHub build minutes are limited. So this does not run on
+  # every push: only when started by hand, or when a release tag is pushed.
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  # The cargo-deny action runs in Docker, which GitHub only supports on Linux.
+  rust-licenses:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check Rust licenses and advisories (cargo-deny)
+        uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          manifest-path: apps/desktop/src-tauri/Cargo.toml
+          # In place of the targets in deny.toml, which are for the Mac and Windows apps.
+          arguments: --all-features --target x86_64-unknown-linux-gnu
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      # Outside the checkout, so the source still counts as fully committed.
+      EDITFILES_LINUX_CACHE: /home/runner/editfiles-linux-build
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Debug and release builds of DuckDB and the app take many gigabytes.
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      # Reused only when nothing about the engines changed: the build keeps what it finds here.
+      - name: Cache the built engines
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ env.EDITFILES_LINUX_CACHE }}/work/apps/desktop/src-tauri/resources/bin
+            ${{ env.EDITFILES_LINUX_CACHE }}/engine-build
+          key: linux-engines-${{ hashFiles('scripts/build-ffmpeg.sh', 'scripts/build-libarchive.sh', 'scripts/linux/Containerfile', 'apps/desktop/scripts/engines.lock.json') }}
+
+      # Downloads only. The compiled files are gigabytes, and would push the macOS build's
+      # cache out of the 10 GB GitHub gives a repository.
+      - name: Cache downloaded crates and packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ env.EDITFILES_LINUX_CACHE }}/cargo/registry/index
+            ${{ env.EDITFILES_LINUX_CACHE }}/cargo/registry/cache
+            ${{ env.EDITFILES_LINUX_CACHE }}/home/.local/share/pnpm/store
+          key: linux-downloads-${{ hashFiles('apps/desktop/src-tauri/Cargo.lock', 'crates/*/Cargo.lock', 'apps/desktop/pnpm-lock.yaml') }}
+          restore-keys: linux-downloads-
+
+      # Debug information makes the test builds several times larger, and nobody debugs here.
+      - name: Leave debug information out of the test builds
+        run: |
+          mkdir -p "$EDITFILES_LINUX_CACHE/cargo"
+          printf '[profile.dev]\ndebug = false\nincremental = false\n' > "$EDITFILES_LINUX_CACHE/cargo/config.toml"
+
+      - name: Test, build, audit and start the packages
+        run: scripts/linux/build.sh --test
+
+      - name: Check that the source archive was made
+        run: ls dist/EditFiles-*-linux-source.tar.xz
+
+      - name: Upload Linux packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: EditFiles-linux-x86_64
+          path: |
+            dist/EditFiles-*-x86_64.deb
+            dist/EditFiles-*-x86_64.rpm
+            dist/EditFiles-*-x86_64.AppImage
+            dist/EditFiles-*-linux-source.tar.xz
+            dist/EditFiles-*-linux-engine-sources.tar.xz
+            dist/SHA256SUMS-linux
+          if-no-files-found: error
+          # The packages are compressed already.
+          compression-level: 0

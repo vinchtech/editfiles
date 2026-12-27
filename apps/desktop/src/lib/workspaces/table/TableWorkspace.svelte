@@ -10,7 +10,7 @@
   } from "../contracts";
   import SheetGrid from "./SheetGrid.svelte";
   import VirtualSheetGrid from "./VirtualSheetGrid.svelte";
-  import { ACTIONS, copyName } from "../../vocabulary";
+  import { ACTIONS, copyName, keys } from "../../vocabulary";
   import SheetTabs from "./SheetTabs.svelte";
   import TransformPanel from "../TransformPanel.svelte";
   import FindBar from "../FindBar.svelte";
@@ -1385,7 +1385,7 @@
       <button type="button" class="btn-tool" onclick={() => void copyAll()} disabled={loading || !!error || !(large ? largeSeed.length : rows.length)} title={large ? "Copy the loaded rows as tab-separated values" : "Copy the active sheet as tab-separated values"}>
         <svg aria-hidden="true" class="ico" viewBox="0 0 256 256"><use href={copied ? "#i-check" : "#i-copy"}></use></svg><span class="ws-label">{copied ? "Copied" : ACTIONS.copyTable}</span>
       </button>
-      <button type="button" class="btn-tool" onclick={() => void find()} title="⌘F">Find…</button>
+      <button type="button" class="btn-tool" onclick={() => void find()} title={keys("⌘F")}>Find…</button>
       {#if sheets.length > 1 && host.exportAllCsv}
         <button type="button" class="btn-tool" onclick={() => void exportAllCsv()} title="Export All Sheets: one CSV file for each sheet">
           <svg aria-hidden="true" class="ico" viewBox="0 0 256 256"><use href="#i-export"></use></svg><span class="ws-label">Export All Sheets…</span>

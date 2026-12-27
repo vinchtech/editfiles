@@ -128,6 +128,7 @@ function mediaOperation(settings: BatchSettings) {
 }
 
 export function createTauriBatchHost(notify: (message: string) => void): BatchHost {
+  let reportedBusy = false;
   return {
     async resolveRefs(refs) {
       const { invoke } = await import("@tauri-apps/api/core");
@@ -136,7 +137,7 @@ export function createTauriBatchHost(notify: (message: string) => void): BatchHo
     },
 
     async pickFiles(kind) {
-      const { open } = await import("@tauri-apps/plugin-dialog");
+      const { open } = await import("./dialogs");
       const extensions =
         kind === "media"
           ? [...MEDIA_EXTENSIONS]
@@ -153,7 +154,7 @@ export function createTauriBatchHost(notify: (message: string) => void): BatchHo
     },
 
     async scanFolder(kind) {
-      const { open } = await import("@tauri-apps/plugin-dialog");
+      const { open } = await import("./dialogs");
       const directory = await open({ directory: true });
       if (typeof directory !== "string") {
         return { items: [], truncated: false, skipped: 0 };
@@ -198,7 +199,7 @@ export function createTauriBatchHost(notify: (message: string) => void): BatchHo
     },
 
     async chooseDestination(): Promise<BatchDestination | null> {
-      const { open } = await import("@tauri-apps/plugin-dialog");
+      const { open } = await import("./dialogs");
       const directory = await open({ directory: true });
       if (typeof directory !== "string") return null;
       return { label: directory, ref: directory };
@@ -307,6 +308,13 @@ export function createTauriBatchHost(notify: (message: string) => void): BatchHo
     },
 
     notify,
+
+    setBusy(busy) {
+      // Quit asks only the windows on this list, and theirs is the close guard below.
+      if (busy === reportedBusy) return;
+      reportedBusy = busy;
+      void import("@tauri-apps/api/core").then(({ invoke }) => invoke("set_window_unsaved", { unsaved: busy }));
+    },
 
     guardClose(isBusy, warn) {
       return addCloseGuard(() => {

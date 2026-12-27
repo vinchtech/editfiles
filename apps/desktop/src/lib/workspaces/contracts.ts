@@ -410,7 +410,7 @@ export interface PdfHost {
   /** Save the host's current version (native version files) without sending bytes. */
   saveCurrent?(options?: JobOptions): Promise<boolean>;
   /** Print the real file with the system print panel (native). */
-  printFile?(title?: string, options?: JobOptions): Promise<void>;
+  printFile?(title?: string, options?: JobOptions): Promise<boolean>;
   /**
    * Ask where a file will be written before the work starts. Resolves null when the user
    * cancels, which is silent because nothing has started.

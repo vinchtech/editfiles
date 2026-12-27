@@ -8,10 +8,13 @@ const FONT_EXTENSIONS: [&str; 4] = ["ttf", "otf", "woff", "woff2"];
 fn user_fonts_dir() -> Result<PathBuf, String> {
     let home = std::env::var_os("HOME").ok_or("Your home folder could not be found.")?;
     if cfg!(target_os = "macos") {
-        Ok(PathBuf::from(home).join("Library").join("Fonts"))
-    } else {
-        Ok(PathBuf::from(home).join(".local").join("share").join("fonts"))
+        return Ok(PathBuf::from(home).join("Library").join("Fonts"));
     }
+    let data = std::env::var_os("XDG_DATA_HOME")
+        .map(PathBuf::from)
+        .filter(|folder| folder.is_absolute())
+        .unwrap_or_else(|| PathBuf::from(home).join(".local").join("share"));
+    Ok(data.join("fonts"))
 }
 
 /// Copy `source` into `fonts_dir`, refusing to replace a font that is already there.
@@ -42,7 +45,11 @@ pub fn install_font_into(source: &Path, fonts_dir: &Path) -> Result<PathBuf, Str
 
 #[tauri::command]
 pub fn install_font(path: String) -> Result<String, String> {
-    let installed = install_font_into(Path::new(&path), &user_fonts_dir()?)?;
+    let fonts_dir = user_fonts_dir()?;
+    let installed = install_font_into(Path::new(&path), &fonts_dir)?;
+    // Programs that are already running notice the font once the cache is up to date.
+    #[cfg(target_os = "linux")]
+    crate::linux::run_host_program("fc-cache", &[fonts_dir.into_os_string()]).ok();
     Ok(installed.to_string_lossy().to_string())
 }
 

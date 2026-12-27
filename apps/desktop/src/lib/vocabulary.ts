@@ -71,6 +71,7 @@ export const ACTIONS = {
   extract: "Extract All",
   extractTo: "Extract To…",
   closeWindow: "Close Window",
+  quit: "Quit EditFiles",
   undo: "Undo",
   redo: "Redo",
   find: "Find…",
@@ -123,6 +124,22 @@ export function exportName(name: string, ext: string): string {
 export function undoLabel(kind: "undo" | "redo", action?: string | null): string {
   const verb = kind === "undo" ? ACTIONS.undo : ACTIONS.redo;
   return action ? `${verb} ${action}` : verb;
+}
+
+/**
+ * A shortcut written the Mac way ("⇧⌘S", "⌘-click"), in this computer's words: unchanged on
+ * a Mac, "Ctrl+Shift+S" and "Ctrl-click" elsewhere.
+ */
+export function keys(mac: string): string {
+  const os = typeof document === "undefined" ? "macos" : (document.documentElement.dataset.os ?? "macos");
+  if (os === "macos") return mac;
+  return mac.replace(/[⌥⇧⌘]+(-?)/g, (symbols, dash) => {
+    const names = [];
+    if (symbols.includes("⌘")) names.push("Ctrl");
+    if (symbols.includes("⌥")) names.push("Alt");
+    if (symbols.includes("⇧")) names.push("Shift");
+    return names.join("+") + (dash || "+");
+  }).replace(/↩/g, "Enter");
 }
 
 /** The word for revealing a written file on this platform. */

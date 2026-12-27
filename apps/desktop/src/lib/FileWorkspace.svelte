@@ -15,7 +15,7 @@
   import { createFontHost } from "./platform/tauri/fontHost";
   import { createDocumentHost } from "./platform/tauri/documentHost";
   import { createArchiveHost } from "./platform/tauri/archiveHost";
-  import { workspaceName } from "./vocabulary";
+  import { workspaceName, keys } from "./vocabulary";
   import type { ToastAction } from "./workspaces/capabilities";
 
   type Props = {
@@ -38,7 +38,7 @@
    * that file this window's document. Resolves false when the user cancels.
    */
   async function saveUntitled(write: (destination: string) => Promise<void>, extension: string): Promise<boolean> {
-    const { save } = await import("@tauri-apps/plugin-dialog");
+    const { save } = await import("./platform/tauri/dialogs");
     const destination = await save({
       defaultPath: inDefaultFolder(doc.name),
       filters: [{ name: extension.toUpperCase(), extensions: [extension] }],
@@ -348,7 +348,7 @@
     <aside class="filerail" aria-label="File Info">
       <div class="rail-head">
         <p class="rail-title">File Info</p>
-        <button type="button" class="rail-close" title="Hide File Info (⌘I)" aria-label="Hide File Info" onclick={toggleInspector}>×</button>
+        <button type="button" class="rail-close" title={keys("Hide File Info (⌘I)")} aria-label="Hide File Info" onclick={toggleInspector}>×</button>
       </div>
       <dl class="rail-facts">
         <div><dt>Kind</dt><dd>{doc.detail || kindLabel}</dd></div>
@@ -414,7 +414,7 @@
     </aside>
   {:else}
     <div class="filerail-collapsed">
-      <button type="button" class="rail-expand" title="Show File Info (⌘I)" aria-label="Show File Info" onclick={toggleInspector}>
+      <button type="button" class="rail-expand" title={keys("Show File Info (⌘I)")} aria-label="Show File Info" onclick={toggleInspector}>
         <svg class="ico" viewBox="0 0 256 256" aria-hidden="true"><use href="#i-info" /></svg>
       </button>
     </div>

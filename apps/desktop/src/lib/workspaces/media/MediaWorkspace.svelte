@@ -717,6 +717,18 @@
       "This codec could not be played in the local preview.";
   }
 
+  /**
+   * A player without the decoder for one of the tracks reports no error: it plays the other
+   * track alone, over a black picture or in silence. Then the preview copy is needed too.
+   */
+  function handleCanPlay() {
+    if (previewKind !== "direct" || !info) return;
+    const noPicture = info.video && mediaEl instanceof HTMLVideoElement && mediaEl.videoWidth === 0;
+    const tracks = (mediaEl as (HTMLMediaElement & { audioTracks?: { length: number } }) | undefined)?.audioTracks;
+    const noSound = info.audio && document.documentElement.dataset.os === "linux" && tracks?.length === 0;
+    if (noPicture || noSound) handleMediaError();
+  }
+
   function handleLoadedMetadata() {
     if (!mediaEl) return;
     const mediaDuration = Number.isFinite(mediaEl.duration) ? mediaEl.duration : 0;
@@ -1417,6 +1429,7 @@
                 playsinline
                 preload="auto"
                 onloadedmetadata={handleLoadedMetadata}
+                oncanplay={handleCanPlay}
                 ontimeupdate={handleTimeUpdate}
                 onplay={handlePlay}
                 onpause={handlePause}

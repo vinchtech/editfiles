@@ -165,10 +165,62 @@ fn image_name(path: &Path) -> String {
         .to_string()
 }
 
+/// Point "serif", "sans-serif" and "monospace" at fonts this system has. The font list takes
+/// these names from the system's settings without checking that the fonts are installed, and
+/// text whose font cannot be found is left out of the picture without an error.
+#[cfg(target_os = "linux")]
+fn use_installed_fonts(fonts: &mut resvg::usvg::fontdb::Database) {
+    let pick = |names: &[&str]| {
+        let installed = |name: &str| {
+            fonts
+                .faces()
+                .any(|face| face.families.iter().any(|(family, _)| family == name))
+        };
+        names
+            .iter()
+            .find(|name| installed(name))
+            .map(|name| name.to_string())
+            .or_else(|| fonts.faces().next()?.families.first().map(|(family, _)| family.clone()))
+    };
+    let sans = pick(&[
+        "Noto Sans",
+        "DejaVu Sans",
+        "Liberation Sans",
+        "Adwaita Sans",
+        "Ubuntu",
+        "Cantarell",
+    ]);
+    let serif = pick(&[
+        "Noto Serif",
+        "DejaVu Serif",
+        "Liberation Serif",
+        "Noto Sans",
+        "DejaVu Sans",
+        "Liberation Sans",
+    ]);
+    let monospace = pick(&[
+        "Noto Sans Mono",
+        "DejaVu Sans Mono",
+        "Liberation Mono",
+        "Adwaita Mono",
+    ]);
+    if let Some(name) = sans {
+        fonts.set_sans_serif_family(name);
+    }
+    if let Some(name) = serif {
+        fonts.set_serif_family(name);
+    }
+    if let Some(name) = monospace {
+        fonts.set_monospace_family(name);
+    }
+}
+
 fn rasterize_svg(path: &Path) -> Result<DynamicImage, String> {
     let data = fs::read(path).map_err(|_| "This SVG could not be read.".to_string())?;
     let mut options = resvg::usvg::Options::default();
     options.fontdb_mut().load_system_fonts();
+    #[cfg(target_os = "linux")]
+    use_installed_fonts(options.fontdb_mut());
     let tree = resvg::usvg::Tree::from_data(&data, &options)
         .map_err(|_| "This SVG could not be parsed.".to_string())?;
     let size = tree.size();
@@ -213,7 +265,7 @@ fn convert_heic(app: &AppHandle, path: &Path) -> Result<PathBuf, String> {
 
 #[cfg(not(target_os = "macos"))]
 fn convert_heic(_app: &AppHandle, _path: &Path) -> Result<PathBuf, String> {
-    Err("HEIC decoding needs the HEIC engine on this platform.".into())
+    Err("HEIC photos open only in EditFiles for Mac and in the browser version. Convert this photo to JPEG first.".into())
 }
 
 fn checked_pixel_capacity(width: u32, height: u32, channels: usize) -> Result<usize, String> {
@@ -1755,6 +1807,23 @@ mod tests {
             "editfiles-image-{}-{stamp}.{extension}",
             std::process::id()
         ))
+    }
+
+    #[test]
+    fn svg_text_is_drawn_when_its_font_is_not_installed() {
+        for family in ["Arial", "Helvetica, Arial, sans-serif", "serif", "monospace"] {
+            let path = temp_path("svg");
+            std::fs::write(
+                &path,
+                format!(
+                    r#"<svg xmlns="http://www.w3.org/2000/svg" width="200" height="60"><text x="5" y="40" font-size="30" font-family="{family}">Hello</text></svg>"#
+                ),
+            )
+            .expect("write svg");
+            let image = rasterize_svg(&path).expect("svg").to_rgba8();
+            let _ = std::fs::remove_file(&path);
+            assert!(image.pixels().any(|pixel| pixel.0[3] > 0), "no text in {family}");
+        }
     }
 
     #[test]

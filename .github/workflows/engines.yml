@@ -95,9 +95,43 @@ jobs:
             out/bsdtar-3.8.11-win32-x64.zip
             out/SHA256SUMS-win32-x64.txt
 
+  linux-x64:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # The same Ubuntu 22.04 image as the app, so the engines need no newer glibc than 2.35.
+      - name: Build the Linux build image
+        run: docker build -t editfiles-linux-build -f scripts/linux/Containerfile scripts/linux
+
+      # The sources are the same pinned files the macOS job uploads, so they are not packed twice.
+      - name: Build minimal GPL FFmpeg and libarchive (bsdtar)
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src editfiles-linux-build bash -euc '
+            mkdir -p out/bin
+            ./scripts/build-ffmpeg.sh out/bin
+            ./scripts/build-libarchive.sh out/bin
+            tar -cJf out/ffmpeg-7.1.6-linux-x64.tar.xz -C out/bin ffmpeg
+            tar -cJf out/bsdtar-3.8.11-linux-x64.tar.xz -C out/bin bsdtar
+            sha256sum out/bin/ffmpeg out/bin/bsdtar out/*.tar.xz > out/SHA256SUMS-linux-x64.txt
+            cat out/SHA256SUMS-linux-x64.txt
+          '
+
+      - name: Upload Linux x64 sidecars
+        uses: actions/upload-artifact@v4
+        with:
+          name: editfiles-engines-linux-x64
+          path: |
+            out/ffmpeg-7.1.6-linux-x64.tar.xz
+            out/bsdtar-3.8.11-linux-x64.tar.xz
+            out/SHA256SUMS-linux-x64.txt
+          if-no-files-found: error
+
   publish:
     if: ${{ inputs.release_tag != '' }}
-    needs: [macos-arm64]
+    needs: [macos-arm64, linux-x64]
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -117,7 +151,7 @@ jobs:
           cat release-assets/SHA256SUMS-*.txt > release-assets/SHA256SUMS.txt
           gh release create "$TAG" \
             --title "EditFiles Sidecar Engines ($TAG)" \
-            --notes "Pinned macOS arm64 minimal GPL-3.0-or-later FFmpeg 7.1.6, BSD-2-Clause libarchive bsdtar 3.8.11, and complete corresponding GPL source tarballs." \
+            --notes "Pinned macOS arm64 and Linux x64 builds of minimal GPL-3.0-or-later FFmpeg 7.1.6 and BSD-2-Clause libarchive bsdtar 3.8.11, and complete corresponding GPL source tarballs." \
             release-assets/*.tar.xz \
             release-assets/SHA256SUMS.txt \
             apps/desktop/scripts/engines.lock.json \

@@ -2,7 +2,6 @@
 //! These end every save, export and extract with a next step (docs/REDESIGN.md 2.5).
 
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 /// The program and arguments that reveal `path` in the platform's file manager.
 pub fn reveal_command(path: &Path) -> (String, Vec<String>) {
@@ -12,7 +11,7 @@ pub fn reveal_command(path: &Path) -> (String, Vec<String>) {
     } else if cfg!(target_os = "windows") {
         ("explorer".into(), vec![format!("/select,{shown}")])
     } else {
-        // Most Linux file managers cannot select a file; open its folder instead.
+        // Used when no file manager answers `linux::show_in_file_manager`: open the folder.
         let folder = if path.is_dir() {
             path.to_path_buf()
         } else {
@@ -47,16 +46,25 @@ fn existing(path: &str) -> Result<PathBuf, String> {
 }
 
 fn run((program, args): (String, Vec<String>)) -> Result<(), String> {
-    Command::new(&program)
-        .args(&args)
-        .spawn()
-        .map(|_| ())
-        .map_err(|_| "The file manager could not be opened.".into())
+    #[cfg(target_os = "linux")]
+    let started = crate::linux::run_host_program(&program, &args);
+    #[cfg(not(target_os = "linux"))]
+    let started = std::process::Command::new(&program).args(&args).spawn().map(|_| ());
+    started.map_err(|_| "The file manager could not be opened.".into())
 }
 
 #[tauri::command]
-pub fn reveal_in_finder(path: String) -> Result<(), String> {
-    run(reveal_command(&existing(&path)?))
+pub async fn reveal_in_finder(path: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let path = existing(&path)?;
+        #[cfg(target_os = "linux")]
+        if crate::linux::show_in_file_manager(&path) {
+            return Ok(());
+        }
+        run(reveal_command(&path))
+    })
+    .await
+    .map_err(|_| "The file manager could not be opened.".to_string())?
 }
 
 #[tauri::command]

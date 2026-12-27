@@ -1,6 +1,6 @@
 # EditFiles desktop
 
-Tauri v2 + Svelte 5 + TypeScript. macOS first for human testing; Windows builds are next.
+Tauri v2 + Svelte 5 + TypeScript. macOS first for human testing; Linux builds from source, and Windows builds are next.
 
 ## Run
 
@@ -28,6 +28,16 @@ Debug:
 ```bash
 pnpm tauri build --debug --bundles app
 ```
+
+## Build the Linux packages
+
+From the repository root, with Podman or Docker:
+
+```bash
+scripts/linux/build.sh
+```
+
+The deb, rpm and AppImage are written to `dist/`. See `../../LINUX.md`.
 
 ## Current shell
 
@@ -58,5 +68,5 @@ pnpm tauri build --debug --bundles app
 ## Notes
 
 - The app is unsigned. Local builds run; distribution needs signing/notarization.
-- The UI uses WebKit on macOS. Test the same flows in the browser preview if something looks different from the design.
+- The UI uses WebKit on macOS and WebKitGTK on Linux. Test the same flows in the browser preview if something looks different from the design.
 - In dev only, `/?shell=windows` or `/?shell=linux` forces the Windows/Linux chrome in the browser preview. Release builds ignore it.

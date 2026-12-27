@@ -6,6 +6,7 @@ import {
   PLACES,
   RETIRED,
   WORKSPACE_NAMES,
+  keys,
   retiredPhrasesIn,
   undoLabel,
   workspaceName,
@@ -192,5 +193,21 @@ test("the native menu and shell tab use the vocabulary's word for Transform", ()
   for (const path of ["src/lib/ShellBar.svelte", "src/lib/desk/DeskWindow.svelte"]) {
     const source = readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
     assert.ok(!/>Transform</.test(source), `${path} spells out Transform`);
+  }
+});
+
+test("shortcuts are written for the computer the app runs on", () => {
+  const before = globalThis.document;
+  try {
+    globalThis.document = { documentElement: { dataset: { os: "linux" } } };
+    assert.equal(keys("⌘S"), "Ctrl+S");
+    assert.equal(keys("⇧⌘S"), "Ctrl+Shift+S");
+    assert.equal(keys("⌘-click"), "Ctrl-click");
+    assert.equal(keys("⇧↩"), "Shift+Enter");
+    globalThis.document = { documentElement: { dataset: { os: "macos" } } };
+    assert.equal(keys("⇧⌘S"), "⇧⌘S");
+  } finally {
+    if (before === undefined) delete globalThis.document;
+    else globalThis.document = before;
   }
 });

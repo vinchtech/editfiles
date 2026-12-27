@@ -78,7 +78,7 @@ export function createTauriPdfHost(options: TauriPdfHostOptions): PdfHost {
   async function chooseFile(suggestedName: string): Promise<string | null> {
     const automated = await debugDestination();
     if (automated) return automated;
-    const { save } = await import("@tauri-apps/plugin-dialog");
+    const { save } = await import("./dialogs");
     const extension = extensionOf(suggestedName);
     const destination = await save({
       defaultPath: besideSource(path, suggestedName),
@@ -94,7 +94,7 @@ export function createTauriPdfHost(options: TauriPdfHostOptions): PdfHost {
       const { dirname } = await import("@tauri-apps/api/path");
       return dirname(automated);
     }
-    const { open } = await import("@tauri-apps/plugin-dialog");
+    const { open } = await import("./dialogs");
     const directory = await open({ directory: true, defaultPath: folderOf(path) || undefined });
     return typeof directory === "string" ? directory : null;
   }
@@ -179,7 +179,7 @@ export function createTauriPdfHost(options: TauriPdfHostOptions): PdfHost {
     async printFile(title?: string, jobOptions: JobOptions = {}) {
       if (jobOptions.signal?.aborted) throw new Error("Cancelled.");
       const { runTauriJob } = await import("./jobs");
-      await runTauriJob(
+      return runTauriJob<boolean>(
         "print_pdf_file",
         { path: currentVersionPath, title: title ?? name },
         jobOptions,
@@ -239,7 +239,7 @@ export function createTauriPdfHost(options: TauriPdfHostOptions): PdfHost {
     },
 
     async pickSources() {
-      const { open } = await import("@tauri-apps/plugin-dialog");
+      const { open } = await import("./dialogs");
       const selected = await open({
         multiple: true,
         filters: [{ name: "PDF", extensions: ["pdf"] }],

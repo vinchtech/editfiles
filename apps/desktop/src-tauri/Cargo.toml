@@ -14,7 +14,9 @@ publish = false
 # to make the lib name unique and wouldn't conflict with the bin name.
 # This seems to be only an issue on Windows, see https://github.com/rust-lang/cargo/issues/8519
 name = "editfiles_lib"
-crate-type = ["staticlib", "cdylib", "rlib"]
+# Only the app binary uses this library. The mobile outputs (`staticlib`, `cdylib`) are left
+# out: on Linux a shared library cannot link the AVIF decoder's assembly.
+crate-type = ["rlib"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
@@ -25,8 +27,16 @@ objc2-foundation = { version = "0.3", features = ["NSString"] }
 objc2-app-kit = { version = "0.3", features = ["NSPrintInfo", "NSPrintOperation"] }
 objc2-pdf-kit = { version = "0.3", default-features = false, features = ["std", "PDFDocument", "objc2-app-kit"] }
 
-[target.'cfg(any(target_os = "windows", target_os = "linux"))'.dependencies]
+[target.'cfg(target_os = "windows")'.dependencies]
 tauri-plugin-single-instance = "2"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# The same version Tauri uses, for the few things its own API does not offer.
+webkit2gtk = "3"
+# Older versions can be cut off from D-Bus by a single message (RUSTSEC-2026-0724).
+# On Tauri's Tokio runtime: the default one only works while a thread waits for it.
+zbus = { version = "6.9", default-features = false, features = ["tokio", "proxy", "service"] }
+futures-util = { version = "0.3", default-features = false }
 
 [dependencies]
 tauri = { version = "2", features = ["protocol-asset"] }

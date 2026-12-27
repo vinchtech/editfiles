@@ -1,6 +1,9 @@
 # EditFiles dependency policy (GPL-3.0-or-later compatible only).
 # Run with: cargo deny check --manifest-path apps/desktop/src-tauri/Cargo.toml
 
+# Linux is checked by itself, with "--target x86_64-unknown-linux-gnu" (see linux.yml): together
+# with Windows, cargo-deny also reports the Linux part of a plugin only Windows uses.
+
 [graph]
 targets = [
     "aarch64-apple-darwin",

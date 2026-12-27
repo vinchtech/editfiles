@@ -69,7 +69,7 @@ export function createTauriGeneratorHost(notify: (message: string, actions?: Toa
     },
 
     async saveQr(text, format, size, suggestedName) {
-      const { save } = await import("@tauri-apps/plugin-dialog");
+      const { save } = await import("./dialogs");
       const destination = await save({
         defaultPath: inDefaultFolder(suggestedName),
         filters: [
@@ -91,7 +91,7 @@ export function createTauriGeneratorHost(notify: (message: string, actions?: Toa
     },
 
     async saveBytes(suggestedName, bytes) {
-      const { save } = await import("@tauri-apps/plugin-dialog");
+      const { save } = await import("./dialogs");
       const extension = extensionOf(suggestedName);
       const destination = await save({
         defaultPath: inDefaultFolder(suggestedName),

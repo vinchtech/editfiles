@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>site.editfiles.app</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>EditFiles</name>
+  <summary>Edit and convert files on your own computer</summary>
+  <developer id="site.editfiles">
+    <name>EditFiles contributors</name>
+  </developer>
+  <description>
+    <p>EditFiles opens the files you already have and lets you change them in place. There is no account and nothing is uploaded.</p>
+    <ul>
+      <li>PDF: read, search, print, rotate, reorder, combine, split and compress</li>
+      <li>Images: resize, crop, rotate, compress and convert</li>
+      <li>Spreadsheets and text: edit, sort, clean up and convert</li>
+      <li>Video and audio: trim, crop, resize, compress and convert</li>
+      <li>Archives: open, extract and create</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">EditFiles.desktop</launchable>
+  <url type="homepage">https://editfiles.app</url>
+  <url type="bugtracker">https://github.com/vinchtech/editfiles/issues</url>
+  <provides>
+    <binary>editfiles</binary>
+  </provides>
+  <content_rating type="oars-1.1"/>
+</component>

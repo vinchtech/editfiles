@@ -101,7 +101,7 @@
     },
     {
       topic: "Platform notes",
-      detail: "macOS minimum is 14.4 (Apple Silicon). HEIC decoding uses macOS ImageIO and is currently macOS-only. Office documents open as text to read, not as editable page layouts.",
+      detail: "The Mac app needs macOS 14.4 or later on Apple Silicon. The Linux app needs a 64-bit Intel or AMD computer. HEIC photos open in the Mac app and in the browser, not in the Linux or Windows app. Office documents open as text to read, not as editable page layouts.",
     },
     {
       topic: "Transform",

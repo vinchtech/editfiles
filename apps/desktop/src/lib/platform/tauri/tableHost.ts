@@ -129,7 +129,7 @@ export function createTableHost(context: HostContext): TableHost {
       context.onUnsaved("table", tableCurrent !== tableBaseline);
     },
     async exportCsv(rows, _delimiter, suggestedName, sheet, base) {
-      const { save } = await import("@tauri-apps/plugin-dialog");
+      const { save } = await import("./dialogs");
       const destination = await save({
         defaultPath: besideSource(context.doc.path, suggestedName.replace(/\.(tsv|csv)$/, ".csv")),
         filters: [{ name: "CSV", extensions: ["csv"] }],
@@ -149,7 +149,7 @@ export function createTableHost(context: HostContext): TableHost {
       return true;
     },
     async exportAllCsv(list) {
-      const { open } = await import("@tauri-apps/plugin-dialog");
+      const { open } = await import("./dialogs");
       const folder = await open({ directory: true, defaultPath: folderOf(context.doc.path) || undefined, title: "Export every sheet as CSV into…" });
       if (typeof folder !== "string") return false;
       const { invoke } = await import("@tauri-apps/api/core");
@@ -168,7 +168,7 @@ export function createTableHost(context: HostContext): TableHost {
       return invoke("transform_table", { path: context.doc.path, sheet, rows, truncated, base, op, dryRun: !!dryRun });
     },
     async convert({ sheet, rows, truncated, base, format, options, name }) {
-      const { save } = await import("@tauri-apps/plugin-dialog");
+      const { save } = await import("./dialogs");
       const extension = name.split(".").pop() ?? "csv";
       const destination = await save({
         defaultPath: besideSource(context.doc.path, name),
@@ -211,7 +211,7 @@ export function createTableHost(context: HostContext): TableHost {
         return true;
       }
       // XLS and ODS can't be written: Save writes a new XLSX beside it and keeps the original.
-      const { save } = await import("@tauri-apps/plugin-dialog");
+      const { save } = await import("./dialogs");
       const destination = await save({
         defaultPath: besideSource(context.doc.path, exportName(context.doc.name, "xlsx")),
         filters: [{ name: "XLSX", extensions: ["xlsx"] }],
@@ -222,7 +222,7 @@ export function createTableHost(context: HostContext): TableHost {
       return false;
     },
     async pickTables(multiple) {
-      const { open } = await import("@tauri-apps/plugin-dialog");
+      const { open } = await import("./dialogs");
       const picked = await open({
         multiple,
         defaultPath: folderOf(context.doc.path) || undefined,
@@ -252,7 +252,7 @@ export function createTableHost(context: HostContext): TableHost {
         // One new file: ask where, next to the original by default.
         const extension = context.ext === "csv" || context.ext === "tsv" ? context.ext : "xlsx";
         const stem = context.doc.name.replace(/\.[^.]+$/, "");
-        const { save } = await import("@tauri-apps/plugin-dialog");
+        const { save } = await import("./dialogs");
         const picked = await save({
           defaultPath: besideSource(context.doc.path, `${stem} ${op.kind === "append" ? "appended" : "merged"}.${extension}`),
           filters: [{ name: extension.toUpperCase(), extensions: [extension] }],

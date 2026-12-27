@@ -6,7 +6,7 @@
 #   ./scripts/build-ffmpeg.sh [output_dir] [sources_dir]
 #
 # Outputs:
-#   <output_dir>/ffmpeg (or ffmpeg.exe on Windows/MSYS2)
+#   <output_dir>/ffmpeg (or ffmpeg.exe on Windows/MSYS2; on Linux it needs only glibc)
 #   <sources_dir>/* (pinned source tarballs for GPL-3.0 §6 corresponding source)
 
 set -euo pipefail
@@ -195,6 +195,12 @@ if [[ "$OS_NAME" == "Darwin" ]]; then
 else
   export CFLAGS="-ffile-prefix-map=$WORK_DIR=/build -O2"
   export CXXFLAGS="$CFLAGS"
+fi
+if [[ "$OS_NAME" == "Linux" ]]; then
+  # $PREFIX/lib is searched first, so FFmpeg takes this zlib and needs only glibc at run time.
+  ZLIB_STATIC="$(${CC:-gcc} -print-file-name=libz.a)"
+  [[ -f "$ZLIB_STATIC" ]] || { echo "Static zlib (libz.a) is missing; install zlib1g-dev." >&2; exit 1; }
+  cp "$ZLIB_STATIC" "$PREFIX/lib/"
 fi
 
 # 1. Fetch & verify all sources
@@ -386,6 +392,13 @@ if [[ "$OS_NAME" == "Darwin" ]]; then
   fi
   if otool -L "$DEST" | grep -E '/opt/homebrew/|/usr/local/'; then
     echo "ffmpeg links a non-system library!" >&2
+    exit 1
+  fi
+elif [[ "$OS_NAME" == "Linux" ]]; then
+  strip "$DEST"
+  chmod 0755 "$DEST"
+  if readelf -d "$DEST" | grep NEEDED | grep -vE '\[(libc|libm|libmvec|libpthread|libdl|librt|ld-linux-x86-64)\.so\.[0-9]+\]'; then
+    echo "ffmpeg links a library outside glibc!" >&2
     exit 1
   fi
 fi

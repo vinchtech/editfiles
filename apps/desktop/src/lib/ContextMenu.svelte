@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { keys } from "./vocabulary";
   import { onMount, tick } from "svelte";
   import { contextMenu, closeMenu, type MenuItem } from "./menu";
 
@@ -248,7 +249,7 @@
       {#if !sub && item.items?.length}
         <svg class="ico desk-context-more" viewBox="0 0 256 256" aria-hidden="true"><use href="#i-chevron"></use></svg>
       {:else if item.shortcut}
-        <kbd>{item.shortcut}</kbd>
+        <kbd>{keys(item.shortcut)}</kbd>
       {/if}
     </button>
   {/if}

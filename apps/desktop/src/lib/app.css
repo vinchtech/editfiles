@@ -40,7 +40,7 @@ b,strong{font-weight:500}
 .shell.fullscreen .wincontrols{display:none}
 .shell-nav{display:flex;align-items:stretch;flex:none;height:100%;margin-left:12px}
 .shell-docname{
-  display:flex;align-items:center;gap:7px;min-width:0;max-width:300px;margin-left:16px;
+  display:flex;align-items:center;gap:7px;min-width:0;max-width:300px;margin-left:16px;align-self:center;
   height:30px;padding:0 6px;border:0;border-radius:var(--radius-control);background:transparent;
   font:inherit;font-size:var(--text-sm);color:var(--text-secondary);white-space:nowrap;cursor:default;
 }

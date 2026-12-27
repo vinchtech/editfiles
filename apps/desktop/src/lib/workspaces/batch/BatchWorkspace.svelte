@@ -102,6 +102,7 @@
   let convertFormat = "mp4";
   let dataOperation: DataBatchOperation = "utf8";
 
+  $: host.setBusy?.(busy);
   $: imageCount = files.filter((file) => file.kind === "image").length;
   $: mediaCount = files.filter((file) => file.kind === "media").length;
   $: dataCount = files.filter((file) => file.kind === "data").length;
@@ -190,6 +191,7 @@
   onDestroy(() => {
     destroyed = true;
     unguardClose?.();
+    host.setBusy?.(false);
   });
 
   async function initialize() {

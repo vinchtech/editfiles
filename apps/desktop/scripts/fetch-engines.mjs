@@ -4,7 +4,7 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createReadStream, createWriteStream, existsSync } from "node:fs";
-import { chmod, copyFile, mkdir, readdir, readFile, rm } from "node:fs/promises";
+import { chmod, copyFile, mkdir, open, readdir, readFile, rm } from "node:fs/promises";
 import path from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
@@ -20,6 +20,9 @@ const lockPath = path.join(here, "engines.lock.json");
 const platformKey = `${process.platform}-${process.arch}`;
 if (process.platform === "darwin" && process.arch !== "arm64") {
   throw new Error("EditFiles macOS release builds must run on Apple silicon (arm64).");
+}
+if (process.platform === "linux" && process.arch !== "x64") {
+  throw new Error("EditFiles Linux release builds must run on x86_64.");
 }
 
 const lock = JSON.parse(await readFile(lockPath, "utf8"));
@@ -52,6 +55,12 @@ for (const [name, spec] of Object.entries(lock.engines)) {
   const expectedBinSha =
     target.binarySha256 && target.binarySha256 !== "TBD" ? target.binarySha256 : "";
 
+  // The Mac and Linux engines share their names; never keep one that was made for the other.
+  if (process.platform === "linux" && existsSync(dest) && !(await isLinuxX64(dest))) {
+    console.log(`Cached ${target.outputName} is not a Linux x86_64 program; replacing it...`);
+    await rm(dest);
+  }
+
   if (existsSync(dest)) {
     const actualSha = await sha256File(dest);
     if (!expectedBinSha || actualSha === expectedBinSha) {
@@ -71,7 +80,9 @@ for (const [name, spec] of Object.entries(lock.engines)) {
     console.log(
       `${target.outputName} not present; building from pinned source via ${spec.buildScript}...`,
     );
-    execFileSync("bash", [scriptPath, targetDir], { stdio: "inherit" });
+    // The second folder, when given, receives the source the engine is built from.
+    const sources = process.env.EDITFILES_ENGINE_SOURCES;
+    execFileSync("bash", [scriptPath, targetDir, ...(sources ? [sources] : [])], { stdio: "inherit" });
   } else {
     throw new Error(`No download URL or build script configured for ${name} (${platformKey}).`);
   }
@@ -97,6 +108,17 @@ for (const [name, spec] of Object.entries(lock.engines)) {
     const deps = execFileSync("otool", ["-L", dest], { encoding: "utf8" });
     if (/\/opt\/homebrew\/|\/usr\/local\//.test(deps)) {
       throw new Error(`${target.outputName} links a non-system library:\n${deps}`);
+    }
+  }
+
+  if (process.platform === "linux") {
+    // The packages declare no libraries for the engines, so they may need only glibc.
+    const deps = execFileSync("readelf", ["-d", dest], { encoding: "utf8" });
+    const foreign = [...deps.matchAll(/\(NEEDED\).*\[(.+)\]/g)]
+      .map((match) => match[1])
+      .filter((lib) => !/^(lib(c|m|mvec|pthread|dl|rt)|ld-linux-x86-64)\.so\.\d+$/.test(lib));
+    if (foreign.length) {
+      throw new Error(`${target.outputName} links a library outside glibc: ${foreign.join(", ")}.`);
     }
   }
 
@@ -179,6 +201,17 @@ async function fetchPinnedArchive(name, target, destination) {
     await copyFile(path.join(match.parentPath ?? work, match.name), destination);
   } finally {
     await rm(work, { recursive: true, force: true });
+  }
+}
+
+async function isLinuxX64(filePath) {
+  const file = await open(filePath);
+  try {
+    const { buffer, bytesRead } = await file.read(Buffer.alloc(20), 0, 20, 0);
+    // The ELF signature, then machine type 62: x86-64.
+    return bytesRead === 20 && buffer.toString("latin1", 0, 4) === "\x7fELF" && buffer.readUInt16LE(18) === 62;
+  } finally {
+    await file.close();
   }
 }
 

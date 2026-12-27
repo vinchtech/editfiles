@@ -98,7 +98,7 @@ export function createTextHost(context: HostContext): TextHost {
       return invoke<string>("convert_text_preview", { text, from, to, title });
     },
     async convertText({ text, from, to, name, title }) {
-      const { save } = await import("@tauri-apps/plugin-dialog");
+      const { save } = await import("./dialogs");
       const extension = name.split(".").pop() ?? to;
       const destination = await save({
         defaultPath: besideSource(context.doc.path, name),
@@ -131,7 +131,7 @@ export function createTextHost(context: HostContext): TextHost {
       context.onUnsaved("text", textUnsaved());
     },
     async saveCopy(text, suggestedName) {
-      const { save } = await import("@tauri-apps/plugin-dialog");
+      const { save } = await import("./dialogs");
       const destination = await save({ defaultPath: besideSource(context.doc.path, suggestedName) });
       if (typeof destination !== "string") return;
       const { invoke } = await import("@tauri-apps/api/core");

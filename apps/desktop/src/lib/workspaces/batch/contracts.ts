@@ -116,5 +116,7 @@ export interface BatchHost {
     },
   ): Promise<{ results: BatchOutcome[]; canceled: boolean }>;
   notify(message: string): void;
+  /** The batch started or ended, so that quitting the app can wait for it. */
+  setBusy?(busy: boolean): void;
   guardClose?(isBusy: () => boolean, notify: (message: string) => void): () => void;
 }

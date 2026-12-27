@@ -21,7 +21,7 @@ export function createDocumentHost(context: HostContext): DocumentHost {
     },
     revealLabel: revealText,
     async exportText(text) {
-      const { save } = await import("@tauri-apps/plugin-dialog");
+      const { save } = await import("./dialogs");
       const destination = await save({
         defaultPath: besideSource(context.doc.path, exportName(context.doc.name, "txt")),
         filters: [{ name: "Plain text", extensions: ["txt"] }],

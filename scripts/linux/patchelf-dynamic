@@ -1,0 +1,10 @@
+#!/bin/sh
+# linuxdeploy sets a library path in every program of the AppImage. A program that loads no
+# libraries has no use for one, and patchelf breaks the static typst engine by adding it.
+for file; do :; done
+case "$1" in
+  --set-rpath)
+    readelf -d "$file" 2>/dev/null | grep -q '(NEEDED)' || exit 0
+    ;;
+esac
+exec /usr/bin/patchelf "$@"

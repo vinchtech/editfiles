@@ -112,6 +112,15 @@ fn safe_destination(root: &Path, relative: &Path) -> Option<PathBuf> {
 }
 
 fn bsdtar_command(app: Option<&AppHandle>) -> Result<Command, String> {
+    #[allow(unused_mut)]
+    let mut command = bsdtar_program(app)?;
+    // bsdtar converts names to the locale, and fails on "é" when a session has none set.
+    #[cfg(target_os = "linux")]
+    command.env("LC_ALL", "C.UTF-8");
+    Ok(command)
+}
+
+fn bsdtar_program(app: Option<&AppHandle>) -> Result<Command, String> {
     if let Some(app) = app {
         return crate::media::engine_command(app, "bsdtar");
     }

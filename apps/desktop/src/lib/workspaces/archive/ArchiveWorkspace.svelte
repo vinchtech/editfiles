@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { keys } from "../../vocabulary";
   import { ACTIONS } from "../../vocabulary.ts";
   import { onDestroy, onMount, tick } from "svelte";
   import { cancelledMessage } from "../../limits.ts";
@@ -60,7 +61,7 @@
         .filter((row) => row.index >= vStart && row.index < vEnd)
     : [];
   /** The footer's live cell: a result or progress message, else how to use the list. */
-  const hint = "Double-click a file to open it. Click, Shift-click or ⌘-click to choose what to extract.";
+  const hint = keys("Double-click a file to open it. Click, Shift-click or ⌘-click to choose what to extract.");
 
   function formatBytes(bytes: number): string {
     if (bytes < 1024) return `${bytes} B`;

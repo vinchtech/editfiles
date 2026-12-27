@@ -1,7 +1,7 @@
 # Window shell
 
 Status: implemented in `apps/desktop`. macOS is the human-test build; Windows and Linux
-are configured from the same source and gated by their own test passes.
+are built from the same source and gated by their own test passes (`WINDOWS.md`, `LINUX.md`).
 
 ## The idea
 
@@ -88,7 +88,9 @@ undo stack and File panel. This is the Office model: one document, one window, o
 ### Linux
 
 - Frameless with compact caption buttons on the right, close red on hover.
-- The same bar, tabs and shortcuts as Windows. Ctrl is the modifier.
+- The same bar, tabs and shortcuts as Windows. Ctrl is the modifier; Ctrl+Q quits and
+  Ctrl+, opens Settings.
+- The Settings window has no shell, so it keeps the desktop's normal title bar.
 - Window resizing is delegated to Tauri/tao. Test on GNOME and KDE, X11 and Wayland, before
   treating Linux as supported. Button order follows this app, not every desktop's theme.
 
@@ -144,6 +146,7 @@ in order:
 ## Files
 
 - `apps/desktop/src-tauri/tauri.conf.json` — frameless base window for Windows/Linux.
+- `apps/desktop/src-tauri/tauri.linux.conf.json` — Linux packages and file associations.
 - `apps/desktop/src-tauri/tauri.macos.conf.json` — overlay title bar, native traffic lights.
 - `apps/desktop/src-tauri/src/lib.rs` — macOS menu, platform name command and window-per-document command.
 - `apps/desktop/src/lib/ShellBar.svelte` — the shell itself.

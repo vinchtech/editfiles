@@ -4,7 +4,7 @@ import test from "node:test";
 import { SUPPORTED_EXTENSIONS } from "../src/lib/desk/fileTypes.ts";
 
 test("every native-supported extension is accepted by the web app", () => {
-  const native = readFileSync(new URL("../src/routes/+page.svelte", import.meta.url), "utf8");
+  const native = readFileSync(new URL("../src/lib/platform/tauri/dialogs.ts", import.meta.url), "utf8");
   const match = native.match(/const SUPPORTED_EXTENSIONS = \[([\s\S]*?)\];/);
   assert.ok(match, "native extension list not found");
   const nativeExtensions = [...match[1].matchAll(/"([^"]+)"/g)].map((item) => item[1]);

@@ -9,6 +9,8 @@
 - [ ] Drop a folder onto the app queues its images/media and reports skipped files
 - [ ] Right-click → Open With → EditFiles works
 
+On Linux, start the installed app or the AppImage instead of the launcher, and read ⌘ as Ctrl.
+
 ## Documents — `documents/`
 
 - [ ] `sample-3-page.pdf` renders, thumbnails, selectable text layer, page navigation (including arrow keys)
@@ -45,7 +47,7 @@ Notes:
 
 - [ ] PNG, JPG, WebP, AVIF, TIFF, BMP, ICO preview
 - [ ] SVG previews and rasterizes for tools
-- [ ] HEIC previews and transforms on macOS
+- [ ] HEIC previews and transforms on macOS; on Linux it shows a clear message instead
 - [ ] Animated GIF shows a frame
 - [ ] Transparent PNG keeps alpha when converted to PNG
 - [ ] Resize by pixels and percent
@@ -191,6 +193,7 @@ Notes:
 
 - Windows is configured in CI but not yet verified on a Windows host or completed CI run.
 - DOC/PPT need LibreOffice; RAR is read-only extraction via bundled `libarchive` (`bsdtar`, no RAR creation).
+- Linux is built from source for x86_64 and not yet verified on real desktops; see `LINUX.md`.
 - HEIC editing is macOS-only (ImageIO) until a Windows codec is bundled.
 - PDF forms, annotations, cryptographic signatures and OCR are not implemented.
 - PDF compression re-saves streams via lopdf and does not downsample embedded images.

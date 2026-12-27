@@ -53,7 +53,7 @@
         { ext: "GIF", name: "Animated image", icon: "#i-file-image", color: "var(--file-image)", workspace: "Image", detail: "View first frame, transform, convert", status: "full" },
         { ext: "WebP", name: "Web image", icon: "#i-file-image", color: "var(--file-image)", workspace: "Image", detail: "View, resize, crop, rotate, convert, compress; Batch", status: "full" },
         { ext: "AVIF", name: "Next-gen image", icon: "#i-file-image", color: "var(--file-image)", workspace: "Image", detail: "View, resize, crop, rotate, convert, compress; Batch", status: "full" },
-        { ext: "HEIC", name: "Apple photo", icon: "#i-file-image", color: "var(--file-image)", workspace: "Image", detail: "macOS only via ImageIO; unsupported on Windows", status: "macos" },
+        { ext: "HEIC", name: "Apple photo", icon: "#i-file-image", color: "var(--file-image)", workspace: "Image", detail: "Opens in the Mac app and in the browser; not on Windows or Linux", status: "macos" },
         { ext: "TIFF", name: "Print image", icon: "#i-file-image", color: "var(--file-image)", workspace: "Image", detail: "View, resize, crop, rotate, convert", status: "full" },
         { ext: "BMP", name: "Bitmap", icon: "#i-file-image", color: "var(--file-image)", workspace: "Image", detail: "View, resize, crop, rotate, convert", status: "full" },
         { ext: "SVG", name: "Vector image", icon: "#i-file-svg", color: "var(--file-image)", workspace: "Image", detail: "Rasterized locally for preview and edits", status: "full" },

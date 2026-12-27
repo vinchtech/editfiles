@@ -5,7 +5,7 @@
   // line endings. Files too large to edit open in the read-only LargeTextView.
   import { onDestroy, onMount, tick } from "svelte";
   import type { TextDoc, TextHost, WorkspaceMenuItem } from "../contracts";
-  import { ACTIONS, copyName } from "../../vocabulary";
+  import { ACTIONS, copyName, keys } from "../../vocabulary";
   import { cancelledMessage, readOnlyMessage } from "../../limits";
   import {
     MARKDOWN_PREVIEW_KEY,
@@ -779,7 +779,7 @@
       }
       host.notify(message);
     } catch {
-      host.notify("The clipboard isn't available here. Select all and use ⌘C instead.");
+      host.notify(keys("The clipboard isn't available here. Select all and use ⌘C instead."));
     }
   }
 
@@ -1402,7 +1402,7 @@
       else await navigator.clipboard.writeText(value);
       if (cut && !effectiveReadOnly && target === view) replaceRange(selection.from, selection.to, "");
     } catch {
-      host.notify("The clipboard isn't available here. Use ⌘C instead.");
+      host.notify(keys("The clipboard isn't available here. Use ⌘C instead."));
     }
   }
 
@@ -1413,7 +1413,7 @@
       const value = await navigator.clipboard.readText();
       replaceRange(selection.from, selection.to, value);
     } catch {
-      host.notify("The clipboard isn't available here. Use ⌘V instead.");
+      host.notify(keys("The clipboard isn't available here. Use ⌘V instead."));
     }
   }
 
@@ -1730,7 +1730,7 @@
         <input type="checkbox" bind:checked={lineNumbersOn} onchange={onLineNumbersChange} /> Line numbers
       </label>
       {#if viewMode === "raw"}
-        <label class="toggle" title="Lock editing (⌘E)">
+        <label class="toggle" title={keys("Lock editing (⌘E)")}>
           <input type="checkbox" checked={readOnly} onchange={(event) => setReadOnly((event.currentTarget as HTMLInputElement).checked)} /> Read-only
         </label>
       {/if}
@@ -1773,11 +1773,11 @@
             <option value="only">Preview only</option>
           </select>
         {/if}
-        <button type="button" class="btn-tool" title={`${ACTIONS.copyAllText} (⇧⌘C)`} onclick={() => void copyAll()} disabled={!hasText}>
+        <button type="button" class="btn-tool" title={keys(`${ACTIONS.copyAllText} (⇧⌘C)`)} onclick={() => void copyAll()} disabled={!hasText}>
           <svg aria-hidden="true" class="ico" viewBox="0 0 256 256"><use href={copied ? "#i-check" : "#i-copy"}></use></svg><span class="ws-label">{copied ? "Copied" : ACTIONS.copyAllText}</span>
         </button>
-        <button type="button" class="btn-tool" title="⌥⌘G" onclick={() => void goToLine()}>{ACTIONS.goToLine}</button>
-        <button type="button" class="btn-tool" title="⌘F" onclick={() => void find()}>Find…</button>
+        <button type="button" class="btn-tool" title={keys("⌥⌘G")} onclick={() => void goToLine()}>{ACTIONS.goToLine}</button>
+        <button type="button" class="btn-tool" title={keys("⌘F")} onclick={() => void find()}>Find…</button>
       </span>
     </div>
 

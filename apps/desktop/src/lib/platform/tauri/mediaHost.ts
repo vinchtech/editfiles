@@ -1,4 +1,4 @@
-import { freshAssetUrl } from "./hostSupport";
+import { freshAssetUrl, freshMediaUrl } from "./hostSupport";
 import { canPlayDirect, type MediaInfo, type Peak } from "../../media/media";
 import type {
   MediaActionResult,
@@ -85,10 +85,10 @@ export interface TauriMediaHostOptions {
   notify(message: string, actions?: ToastAction[]): void;
 }
 
-function toArtifact(result: NativeArtifact): MediaArtifact {
+function toArtifact(result: NativeArtifact, url: string): MediaArtifact {
   return {
     ref: result.path,
-    url: freshAssetUrl(result.path),
+    url,
     bytes: result.bytes,
     width: result.width,
     height: result.height,
@@ -186,7 +186,7 @@ export function createTauriMediaHost(options: TauriMediaHostOptions): MediaHost 
   ): Promise<string | null> {
     const automated = await debugDestination();
     if (automated) return automated;
-    const { save } = await import("@tauri-apps/plugin-dialog");
+    const { save } = await import("./dialogs");
     const destination = await save({
       defaultPath: besideSource(path, suggestedName),
       filters: extension
@@ -230,7 +230,7 @@ export function createTauriMediaHost(options: TauriMediaHostOptions): MediaHost 
       return {
         ref: path,
         ext: sourceExtension,
-        previewUrl: direct ? freshAssetUrl(path) : "",
+        previewUrl: direct ? freshMediaUrl(path) : "",
         info,
         bytes: info.bytes,
         previewKind: direct ? "direct" : "proxy",
@@ -238,7 +238,7 @@ export function createTauriMediaHost(options: TauriMediaHostOptions): MediaHost 
     },
 
     previewUrl(ref) {
-      return freshAssetUrl(ref);
+      return freshMediaUrl(ref);
     },
 
     async proxy(ref, operationOptions) {
@@ -247,7 +247,7 @@ export function createTauriMediaHost(options: TauriMediaHostOptions): MediaHost 
           source: ref,
           job,
         });
-        return toArtifact(result);
+        return toArtifact(result, freshMediaUrl(result.path));
       });
     },
 
@@ -267,7 +267,7 @@ export function createTauriMediaHost(options: TauriMediaHostOptions): MediaHost 
           source: ref,
           job,
         });
-        return toArtifact(result);
+        return toArtifact(result, freshAssetUrl(result.path));
       });
     },
 
@@ -282,7 +282,7 @@ export function createTauriMediaHost(options: TauriMediaHostOptions): MediaHost 
         return {
           ref: result.path,
           ext: extensionOf(result.path),
-          previewUrl: freshAssetUrl(result.path),
+          previewUrl: freshMediaUrl(result.path),
           info: result.info,
           bytes: result.bytes,
           previewKind: "direct",

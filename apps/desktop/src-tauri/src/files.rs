@@ -45,7 +45,7 @@ fn same_file(a: &Path, b: &Path) -> bool {
 }
 
 /// True when `destination` would land on `original`: the same file on disk, or (for a
-/// destination that does not exist yet) the same folder and the same name ignoring case.
+/// destination that does not exist yet) the same folder and the same name.
 fn lands_on(original: &Path, destination: &Path) -> bool {
     if destination.exists() {
         return same_file(original, destination);
@@ -66,8 +66,13 @@ fn lands_on(original: &Path, destination: &Path) -> bool {
     let Ok(dst_parent_canonical) = fs::canonicalize(parent) else {
         return false;
     };
-    dst_parent_canonical == src_parent
-        && dst_name.to_string_lossy().to_lowercase() == src_name.to_string_lossy().to_lowercase()
+    // Linux file systems tell "a.txt" and "A.TXT" apart; macOS and Windows normally do not.
+    let same_name = if cfg!(target_os = "linux") {
+        dst_name == src_name
+    } else {
+        dst_name.to_string_lossy().to_lowercase() == src_name.to_string_lossy().to_lowercase()
+    };
+    dst_parent_canonical == src_parent && same_name
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -234,8 +239,14 @@ fn list_zip_entries(path: &Path) -> Vec<String> {
         .collect()
 }
 
+pub const OLD_ENCODING: &str = "This file's name uses an old text encoding. Rename the file, then open it again.";
+
 pub fn inspect_file(path: &Path) -> Result<FileInfo, String> {
     let canonical = canonical_file(path)?;
+    // Windows receive the path as text, which cannot hold a name in an old encoding.
+    if canonical.to_str().is_none() {
+        return Err(OLD_ENCODING.into());
+    }
     let extension = extension(&canonical);
     let metadata = fs::metadata(&canonical)
         .map_err(|_| "This file could not be read.".to_string())?;
@@ -392,7 +403,26 @@ pub fn temp_sibling_with_ext(destination: &Path, extension: &str) -> Result<Path
     )))
 }
 
+/// Give `temp` the permissions and owner of the file it is about to replace, so saving
+/// keeps a script executable and a private file private. A new file has nothing to keep.
+#[cfg(unix)]
+fn keep_access(temp: &Path, destination: &Path) {
+    use std::os::unix::fs::{MetadataExt, chown};
+    let Ok(meta) = fs::metadata(destination) else {
+        return;
+    };
+    // Best effort: only root may give a file away, but a member may keep the group.
+    if chown(temp, Some(meta.uid()), Some(meta.gid())).is_err() {
+        let _ = chown(temp, None, Some(meta.gid()));
+    }
+    let _ = fs::set_permissions(temp, meta.permissions());
+}
+
+#[cfg(not(unix))]
+fn keep_access(_temp: &Path, _destination: &Path) {}
+
 pub fn finish_atomic(temp: &Path, destination: &Path) -> Result<u64, String> {
+    keep_access(temp, destination);
     if let Err(_) = fs::rename(temp, destination) {
         let _ = fs::remove_file(temp);
         return Err("The output file could not be finalized.".into());
@@ -414,6 +444,8 @@ pub fn write_atomic(destination: &Path, bytes: &[u8]) -> Result<u64, String> {
             .open(&temp)
         {
             Ok(mut file) => {
+                // Before the first byte, so a private file's text is never readable by others.
+                keep_access(&temp, destination);
                 if file.write_all(bytes).is_err() || file.flush().is_err() {
                     let _ = fs::remove_file(&temp);
                     return Err("The output file could not be written.".into());
@@ -508,8 +540,25 @@ mod tests {
             target.file_name().unwrap().to_string_lossy().to_uppercase(),
         );
         if !upper.exists() {
-            // Not-yet-existing destinations are compared by folder and case-folded name.
-            assert!(refuse_same_path(&target, &upper).is_err());
+            // On Linux these are two different files; elsewhere the name is compared without case.
+            assert_eq!(refuse_same_path(&target, &upper).is_ok(), cfg!(target_os = "linux"));
+        }
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn saving_keeps_the_permissions_of_the_file() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = std::env::temp_dir().join(format!("editfiles-mode-test-{}", std::process::id()));
+        let _ = fs::create_dir_all(&dir);
+        for mode in [0o600, 0o755] {
+            let target = dir.join(format!("{mode:o}.sh"));
+            fs::write(&target, b"before").unwrap();
+            fs::set_permissions(&target, fs::Permissions::from_mode(mode)).unwrap();
+            write_atomic(&target, b"after").expect("atomic write");
+            assert_eq!(fs::read(&target).unwrap(), b"after");
+            assert_eq!(fs::metadata(&target).unwrap().permissions().mode() & 0o7777, mode);
         }
         let _ = fs::remove_dir_all(&dir);
     }

@@ -3,7 +3,7 @@
   // (docs/REDESIGN.md 1.1). Values live in localStorage, which every EditFiles window
   // shares, so the other windows follow through the storage event.
   import { onMount } from "svelte";
-  import { APPEARANCE } from "./vocabulary";
+  import { APPEARANCE, keys } from "./vocabulary";
   import { DEFAULT_FOLDER_KEY } from "./platform/tauri/paths";
   import { TEXT_READ_ONLY_KEY } from "./workspaces/text/textFormat";
 
@@ -43,7 +43,7 @@
 
   async function chooseFolder() {
     try {
-      const { open } = await import("@tauri-apps/plugin-dialog");
+      const { open } = await import("./platform/tauri/dialogs");
       const picked = await open({ directory: true, multiple: false, defaultPath: folder || undefined });
       if (typeof picked !== "string") return;
       folder = picked;
@@ -102,7 +102,7 @@
       />
       Open text files read-only
     </label>
-    <p class="settings-section-note">Prevents accidental edits when opening JSON, XML, Markdown or plain text to inspect and copy. Unlock any window with ⌘E.</p>
+    <p class="settings-section-note">Prevents accidental edits when opening JSON, XML, Markdown or plain text to inspect and copy. {keys("Unlock any window with ⌘E.")}</p>
   </section>
 </div>
 
@@ -114,6 +114,9 @@
     background: var(--bg-surface);
     color: var(--text-primary);
   }
+  /* Other systems draw a normal title bar above this page. */
+  :global(html:not([data-os="macos"])) .settings { padding-top: 20px; }
+  :global(html:not([data-os="macos"])) .settings-drag { display: none; }
   .settings-drag {
     position: fixed;
     inset: 0 0 auto 0;

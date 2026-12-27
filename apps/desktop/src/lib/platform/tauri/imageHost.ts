@@ -163,7 +163,7 @@ export function createImageHost(context: HostContext): ImageHost {
       return base.bytes;
     },
     async exportCopy(base, edit, suggestedName) {
-      const { save } = await import("@tauri-apps/plugin-dialog");
+      const { save } = await import("./dialogs");
       const destination = await save({
         defaultPath: besideSource(context.doc.path, suggestedName),
         filters: [{ name: edit.format.toUpperCase(), extensions: [edit.format] }],
@@ -203,7 +203,7 @@ export function createImageHost(context: HostContext): ImageHost {
     async saveCopy(base, suggestedName) {
       const automated = await debugDestination();
       const destination = automated ?? await (async () => {
-        const { save } = await import("@tauri-apps/plugin-dialog");
+        const { save } = await import("./dialogs");
         return save({ defaultPath: besideSource(context.doc.path, suggestedName) });
       })();
       if (typeof destination !== "string") return;

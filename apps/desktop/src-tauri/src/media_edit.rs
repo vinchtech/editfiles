@@ -657,6 +657,19 @@ pub(crate) fn prune_working_cache(app: &AppHandle) {
     }
 }
 
+/// The engine for tests: the one EDITFILES_FFMPEG names, as the app itself does, so the bundled
+/// build is what gets tested. Without it, one that is installed; without any, `None`.
+#[cfg(test)]
+pub(crate) fn ffmpeg_for_test() -> Option<PathBuf> {
+    if let Some(path) = std::env::var_os("EDITFILES_FFMPEG") {
+        return Some(path.into());
+    }
+    ["/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg", "/usr/bin/ffmpeg"]
+        .into_iter()
+        .map(PathBuf::from)
+        .find(|path| path.is_file())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -721,20 +734,6 @@ mod tests {
         assert!(validate_session("abc-123_ok").is_ok());
         assert!(validate_session("../escape").is_err());
         assert!(validate_session("").is_err());
-    }
-
-    fn ffmpeg_for_test() -> Option<PathBuf> {
-        for candidate in [
-            "/opt/homebrew/bin/ffmpeg",
-            "/usr/local/bin/ffmpeg",
-            "/usr/bin/ffmpeg",
-        ] {
-            let path = PathBuf::from(candidate);
-            if path.is_file() {
-                return Some(path);
-            }
-        }
-        None
     }
 
     #[test]

@@ -17,9 +17,9 @@ Source: <https://github.com/vinchtech/editfiles> · Releases: <https://github.co
 - **Archive** — ZIP/7Z/TAR/TGZ/GZ and read-only RAR: open entries, extract the selection into a folder named after the archive, Extract to…. Compress files… makes ZIPs.
 - **Templates** — invoices, receipts, quotes, résumés, PDF documents, QR codes and contact cards (.vcf) with a live preview.
 - **Document** — read-only text preview of DOCX/PPTX/ODT/ODP/EPUB/RTF with Copy All Text, Export as Text… and Open in Default App.
-- **Font** — sample text, glyph grid, family/style/version/glyph count, and Install Font on macOS.
+- **Font** — sample text, glyph grid, family/style/version/glyph count, and Install Font on macOS and Linux.
 
-Saving: on macOS, Save writes into the open file where the format allows and keeps the opened version for 7 days so Revert to Original always works. Save a Copy… and Export… write new files next to the original. In the browser, Save keeps edits in browser storage and Download writes a file. See `docs/REDESIGN.md` for the full model and vocabulary.
+Saving: in the desktop app, Save writes into the open file where the format allows and keeps the opened version for 7 days so Revert to Original always works. Save a Copy… and Export… write new files next to the original. In the browser, Save keeps edits in browser storage and Download writes a file. See `docs/REDESIGN.md` for the full model and vocabulary.
 
 ## Run from source
 
@@ -75,6 +75,14 @@ python3 scripts/package-macos-release.py
 `scripts/package-macos-release.py` builds the DMG (via `hdiutil`, including `LICENSE`, `THIRD_PARTY_NOTICES.md`, and `SOURCE_OFFER.txt`), ZIP, manual test kit ZIP, corresponding source archive (`EditFiles-1.0.0-unsigned-source.tar.xz`), and `SHA256SUMS` in `dist/`.
 EditFiles is licensed under **GPL-3.0-or-later** (`LICENSE`). The current macOS release in `dist/` is **`1.0.0-unsigned`**, requires **macOS 14.4+** (Apple Silicon), and is not notarized.
 
+On Linux (x86_64) one command builds the deb, rpm and AppImage in a container, with Podman or Docker:
+
+```bash
+scripts/linux/build.sh
+```
+
+No Linux download has been published yet. See `LINUX.md`.
+
 ## Verify
 
 ```bash
@@ -96,6 +104,7 @@ python3 scripts/smoke-macos-release.py
 - `RELEASE.md` — current release artifacts, verified features and single source of truth for known limits.
 - `PROGRAM_LOG.md` — block-by-block engine history and current state.
 - `WINDOWS.md` — Windows build, associations, verification matrix and blockers.
+- `LINUX.md` — Linux build, install, differences, troubleshooting and what is still to verify.
 - `SIGNING.md` — signing, notarization and updater checklist.
 - `THIRD_PARTY_NOTICES.md` — bundled engines and licenses.
 - `SHELL.md` — window shell rules.

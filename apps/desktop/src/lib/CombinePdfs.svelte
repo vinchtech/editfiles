@@ -20,7 +20,7 @@
 
   async function addPdfs() {
     try {
-      const { open } = await import("@tauri-apps/plugin-dialog");
+      const { open } = await import("./platform/tauri/dialogs");
       const picked = await open({ multiple: true, directory: false, filters: [{ name: "PDF", extensions: ["pdf"] }] });
       const list = Array.isArray(picked) ? picked : picked ? [picked] : [];
       paths = [...paths, ...list.filter((path) => !paths.includes(path))];
@@ -45,7 +45,7 @@
     if (paths.length < 2 || busy) return;
     busy = true;
     try {
-      const { save } = await import("@tauri-apps/plugin-dialog");
+      const { save } = await import("./platform/tauri/dialogs");
       const destination = await save({
         defaultPath: besideSource(paths[0], "Combined.pdf"),
         filters: [{ name: "PDF", extensions: ["pdf"] }],

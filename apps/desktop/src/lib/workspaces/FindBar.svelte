@@ -4,6 +4,7 @@
   // Enter / Shift+Enter (and ⌘G / ⇧⌘G) step through matches, Escape closes. One row at
   // wide widths; two rows when the window is narrow (2.3).
   import { tick } from "svelte";
+  import { keys } from "../vocabulary";
 
   /** What is looked for. Bind it. */
   export let query = "";
@@ -103,10 +104,10 @@
       {#if error}<span class="find-error" title={errorDetail || error}>{error}</span>{:else}{countText}{/if}
     </span>
     <span class="seg-group find-nav">
-      <button type="button" aria-label="Previous match" title="Previous match (⇧↩)" disabled={!total} onclick={() => onStep(-1)}>
+      <button type="button" aria-label="Previous match" title={`Previous match (${keys("⇧↩")})`} disabled={!total} onclick={() => onStep(-1)}>
         <svg aria-hidden="true" class="ico up" viewBox="0 0 256 256"><use href="#i-chevron"></use></svg>
       </button>
-      <button type="button" aria-label="Next match" title="Next match (↩)" disabled={!total} onclick={() => onStep(1)}>
+      <button type="button" aria-label="Next match" title={`Next match (${keys("↩")})`} disabled={!total} onclick={() => onStep(1)}>
         <svg aria-hidden="true" class="ico down" viewBox="0 0 256 256"><use href="#i-chevron"></use></svg>
       </button>
     </span>

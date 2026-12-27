@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { keys } from "../../vocabulary";
   import { isCompact } from "../layout";
   import { onDestroy, onMount, tick } from "svelte";
   import type {
@@ -568,9 +569,11 @@
     } catch (err) {
       error = openController.signal.aborted
         ? "Cancelled."
-        : err instanceof Error
-          ? err.message
-          : "This image could not be read.";
+        : typeof err === "string"
+          ? err
+          : err instanceof Error
+            ? err.message
+            : "This image could not be read.";
     } finally {
       loading = false;
       progressLabel = "";
@@ -634,10 +637,10 @@
     {/if}
     <!-- History rows stay off the narrow strip: Undo and Redo are in the Edit menu and ⌘Z. -->
     <h2 class="side-rail-heading">History</h2>
-    <button type="button" class="side-rail-row" onclick={undo} disabled={!history.length} title="⌘Z">
+    <button type="button" class="side-rail-row" onclick={undo} disabled={!history.length} title={keys("⌘Z")}>
       <svg aria-hidden="true" class="ico" viewBox="0 0 256 256"><use href="#i-undo"></use></svg>{undoLabel("undo", history.at(-1)?.label)}
     </button>
-    <button type="button" class="side-rail-row" onclick={redo} disabled={!future.length} title="⇧⌘Z">
+    <button type="button" class="side-rail-row" onclick={redo} disabled={!future.length} title={keys("⇧⌘Z")}>
       <svg aria-hidden="true" class="ico" viewBox="0 0 256 256"><use href="#i-redo"></use></svg>{undoLabel("redo", future[0]?.label)}
     </button>
     <button type="button" class="side-rail-row" onclick={() => void revertImage()} disabled={state === initial}>
@@ -665,7 +668,7 @@
         onkeyup={() => (comparing = false)}
       >Compare</button>
       {#if host.copyImage}
-        <button type="button" class="btn-tool" onclick={() => void copyImage()} disabled={!state} title={`${ACTIONS.copyImage} (⌘C)`}>
+        <button type="button" class="btn-tool" onclick={() => void copyImage()} disabled={!state} title={keys(`${ACTIONS.copyImage} (⌘C)`)}>
           <svg aria-hidden="true" class="ico" viewBox="0 0 256 256"><use href="#i-copy"></use></svg><span class="ws-label">{ACTIONS.copyImage}</span>
         </button>
       {/if}

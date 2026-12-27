@@ -6,6 +6,7 @@ import argparse
 import json
 import os
 import subprocess
+import sys
 import tempfile
 import time
 from pathlib import Path
@@ -24,9 +25,10 @@ def run(*args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
     return result
 
 
-def verify_sidecars(app: Path) -> None:
-    bin_dir = app / "Contents/Resources/bin"
-    legal_dir = app / "Contents/Resources/legal"
+def verify_sidecars(resources: Path) -> None:
+    """Run the bundled engines on the fixtures. The Linux smoke test uses this too."""
+    bin_dir = resources / "bin"
+    legal_dir = resources / "legal"
     typst = bin_dir / "typst"
     ffmpeg = bin_dir / "ffmpeg"
     bsdtar = bin_dir / "bsdtar"
@@ -85,6 +87,14 @@ def verify_sidecars(app: Path) -> None:
         )
         assert gif_out.is_file() and gif_out.stat().st_size > 1000, "ffmpeg GIF output invalid"
 
+        # The samples for the waveform of a sound track, asked for as the app does
+        samples = tmp / "samples"
+        if sys.platform == "darwin" and " s16le " not in run(str(ffmpeg), "-hide_banner", "-muxers").stdout:
+            print("NOTE: this Mac engine (engines-v1) cannot draw waveforms yet; that check is skipped.")
+        else:
+            run(str(ffmpeg), "-hide_banner", "-loglevel", "error", "-i", str(FIXTURES / "sample.wav"), "-ac", "1", "-ar", "8000", "-f", "s16le", str(samples))
+            assert any(samples.read_bytes()), "ffmpeg waveform samples invalid"
+
         # 3. Verify bundled bsdtar lists and extracts real RAR4 & RAR5 fixtures
         for rar_name in ("sample-v4.rar", "sample-v5.rar"):
             rar_path = FIXTURES / rar_name
@@ -128,7 +138,7 @@ def main() -> None:
     if args.signed:
         audit_args.append("--signed")
     run(*audit_args)
-    verify_sidecars(APP)
+    verify_sidecars(APP / "Contents/Resources")
 
     # Exercise release app directly with real fixtures
     app_bin = APP / "Contents/MacOS/editfiles"
@@ -147,7 +157,7 @@ def main() -> None:
             assert (mount_dir / "Applications").is_symlink(), "Mounted DMG missing Applications symlink"
             for name in ("LICENSE", "THIRD_PARTY_NOTICES.md", "SOURCE_OFFER.txt"):
                 assert (mount_dir / name).is_file(), f"Mounted DMG missing {name}"
-            verify_sidecars(dmg_app)
+            verify_sidecars(dmg_app / "Contents/Resources")
             verify_app_launch(
                 dmg_app / "Contents/MacOS/editfiles",
                 ["--generator", str(FIXTURES / "sample-3-page.pdf")],

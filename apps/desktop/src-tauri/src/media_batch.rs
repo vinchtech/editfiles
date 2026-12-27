@@ -344,11 +344,7 @@ mod tests {
 
     #[test]
     fn batch_handles_mixed_errors_collisions_and_cancel_cleanup() {
-        let ffmpeg = ["/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg", "/usr/bin/ffmpeg"]
-            .iter()
-            .map(PathBuf::from)
-            .find(|path| path.is_file());
-        let Some(ffmpeg) = ffmpeg else {
+        let Some(ffmpeg) = crate::media_edit::ffmpeg_for_test() else {
             return;
         };
 

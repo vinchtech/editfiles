@@ -1,0 +1,32 @@
+# Build environment for the Linux release. Ubuntu 22.04 on purpose: programs built here
+# need glibc 2.35 or newer, so they also run on every newer distribution.
+# The checksum is that of the x86_64 image, whatever a local "ubuntu:22.04" is.
+FROM docker.io/library/ubuntu:22.04@sha256:9040fa528ca1bf83869d9572c53fa2047335e980ac5606774b369d3363d97591
+
+ENV DEBIAN_FRONTEND=noninteractive LANG=C.UTF-8
+
+# Build tools, WebKitGTK, bundler tools, then the virtual display used by the smoke test.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      build-essential ca-certificates cmake curl file git meson nasm ninja-build pkg-config python3 rsync unzip xz-utils \
+      libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libssl-dev zlib1g-dev \
+      cpio desktop-file-utils appstream patchelf rpm xdg-utils \
+      gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-libav \
+      dbus dbus-x11 fonts-dejavu-core imagemagick openbox xauth xclip xdotool xvfb \
+    && rm -rf /var/lib/apt/lists/*
+
+ARG NODE_VERSION=24.24.0
+ARG NODE_SHA256=e18f625c59096773a08eabc889e41a9b44a265478ca3ad36441b66f8216dde17
+RUN curl -fsSL "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-x64.tar.xz" -o /tmp/node.tar.xz \
+    && echo "${NODE_SHA256}  /tmp/node.tar.xz" | sha256sum -c - \
+    && tar -xJf /tmp/node.tar.xz -C /usr/local --strip-components=1 \
+    && rm /tmp/node.tar.xz \
+    && npm install -g pnpm@12.3.4
+
+ENV RUSTUP_HOME=/opt/rustup PATH=/opt/cargo/bin:$PATH
+RUN curl -fsSL https://sh.rustup.rs | CARGO_HOME=/opt/cargo sh -s -- -y --profile minimal --default-toolchain stable
+
+# linuxdeploy and appimagetool are AppImages themselves, and containers have no FUSE.
+ENV APPIMAGE_EXTRACT_AND_RUN=1
+# linuxdeploy uses this one instead of its own.
+COPY patchelf-dynamic /usr/local/bin/patchelf-dynamic
+ENV PATCHELF=/usr/local/bin/patchelf-dynamic

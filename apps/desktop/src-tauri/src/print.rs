@@ -1,7 +1,8 @@
-//! Printing a PDF with PDFKit (docs/LARGE_FILES_PLAN.md 3.2 and 2.2).
+//! Printing a PDF (docs/LARGE_FILES_PLAN.md 3.2 and 2.2).
 //!
-//! The system prints the real file: PDFKit draws vectors, so there is no page cap and no
-//! rasterizing. Only macOS has PDFKit; other hosts keep their own print path.
+//! The system prints the real file, as vectors, so there is no page cap and no rasterizing:
+//! PDFKit on macOS, the desktop's print service (xdg-desktop-portal) on Linux. Where neither
+//! is there, `print_pdf_file` answers false and the viewer prints its own page images.
 
 use std::path::{Path, PathBuf};
 
@@ -40,18 +41,72 @@ fn print_on_main(path: &Path, title: Option<&str>) -> Result<(), String> {
     Ok(())
 }
 
-#[cfg(not(target_os = "macos"))]
-fn print_on_main(_path: &Path, _title: Option<&str>) -> Result<(), String> {
-    Err("Printing a PDF file is only available in the macOS app.".into())
+/// Hand the PDF to the desktop's own print dialog and wait until it is closed. False when
+/// this desktop has no print service.
+#[cfg(target_os = "linux")]
+async fn print_through_desktop(path: &Path, title: &str) -> Result<bool, String> {
+    use std::collections::HashMap;
+    use futures_util::{StreamExt, future::{Either, select}};
+    use zbus::{Connection, Fd, OwnedVariant, Proxy, Variant};
+
+    const SERVICE: &str = "org.freedesktop.portal.Desktop";
+    const FAILED: &str = "This PDF could not be printed.";
+    static REQUESTS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
+    let Ok(bus) = Connection::session().await else {
+        return Ok(false);
+    };
+    let sender = bus.unique_name().map(|name| name.trim_start_matches(':').replace('.', "_"));
+    let Some(sender) = sender else {
+        return Ok(false);
+    };
+    let count = REQUESTS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let token = format!("editfiles_{}_{count}", std::process::id());
+    let request = format!("/org/freedesktop/portal/desktop/request/{sender}/{token}");
+    // Listen before asking, or a quick answer is missed.
+    let Ok(request) = Proxy::new(&bus, SERVICE, request, "org.freedesktop.portal.Request").await else {
+        return Ok(false);
+    };
+    let Ok(mut answers) = request.receive_signal("Response").await else {
+        return Ok(false);
+    };
+    let Ok(owners) = request.receive_owner_changed().await else {
+        return Ok(false);
+    };
+
+    let file = std::fs::File::open(path).map_err(|_| "This PDF could not be read for printing.".to_string())?;
+    let options = HashMap::from([("handle_token", Variant::from(token.as_str()))]);
+    let question = ("", title, Fd::from(&file), options);
+    let asked = bus.call_method(
+        Some(SERVICE),
+        "/org/freedesktop/portal/desktop",
+        Some("org.freedesktop.portal.Print"),
+        "Print",
+        &question,
+    );
+    if asked.await.is_err() {
+        return Ok(false);
+    }
+    // The print service can stop while its dialog is open; its answer then never comes.
+    let stopped = std::pin::pin!(owners.filter(|owner| std::future::ready(owner.is_none())));
+    let answer = match select(answers.next(), stopped.into_future()).await {
+        Either::Left((answer, _)) => answer.ok_or(FAILED)?,
+        Either::Right(_) => return Err(FAILED.into()),
+    };
+    let (code, _): (u32, HashMap<String, OwnedVariant>) = answer.body().deserialize().map_err(|_| FAILED)?;
+    // 0: sent to the printer. 1: cancelled in the dialog, which is not a failure.
+    if code > 1 { Err(FAILED.into()) } else { Ok(true) }
 }
 
+/// Print the file with the system's print dialog. Answers false when this system has none
+/// for PDF files.
 #[tauri::command]
 pub async fn print_pdf_file(
     app: tauri::AppHandle,
     path: String,
     title: Option<String>,
     job: Option<String>,
-) -> Result<(), String> {
+) -> Result<bool, String> {
     let job = crate::jobs::Job::start(&app, job, None)?;
     let target: PathBuf = crate::documents::canonical_pdf(Path::new(&path))?;
     let title = title
@@ -79,20 +134,27 @@ pub async fn print_pdf_file(
                 receiver
                     .recv()
                     .map_err(|_| "The print panel could not open.".to_string())?
+                    .map(|()| true)
             })
         })
         .await
         .map_err(|_| "Printing stopped unexpectedly.".to_string())?
     }
 
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(target_os = "linux")]
     {
-        let _ = (app, title);
-        let result = print_on_main(&target, None);
-        match &result {
-            Ok(()) => job.finish(),
-            Err(message) => job.fail(message),
-        }
-        result
+        let title = title.unwrap_or_else(|| "PDF".into());
+        tauri::async_runtime::spawn_blocking(move || {
+            job.run(|_job| tauri::async_runtime::block_on(print_through_desktop(&target, &title)))
+        })
+            .await
+            .map_err(|_| "Printing stopped unexpectedly.".to_string())?
+    }
+
+    #[cfg(not(any(target_os = "macos", target_os = "linux")))]
+    {
+        let _ = title;
+        job.finish();
+        Ok(false)
     }
 }

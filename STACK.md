@@ -14,12 +14,12 @@ Status: committed. The product is a native desktop app, not a PWA.
 | Design | Custom token CSS, Source Sans 3 + Source Serif 4 (`OFL-1.1`), Phosphor regular (`MIT`) |
 | PDF | **PDF.js** (`pdfjs-dist@6.5.438`, render + selectable `TextLayer`) + **`lopdf`** (combine, split, extract, rotate, stream compress) |
 | Images | **`image`** + **`avif-decode`** (`rav1d`, pure-Rust AVIF decode) + **`webp`** + **`resvg`** + **`img-parts`** (lossless EXIF/metadata strip) + macOS `/usr/bin/sips` (HEIC macOS-only) |
-| Media | **Minimal GPL-3.0 FFmpeg 7.1.6** sidecar (`--enable-gpl --enable-version3 --disable-nonfree --disable-network`; `libx264`, `libvpx`, `libopus`, `libmp3lame`, native AAC) — built by `scripts/build-ffmpeg.sh`, pinned in `engines.lock.json` |
+| Media | **Minimal GPL-3.0 FFmpeg 7.1.6** sidecar (`--enable-gpl --enable-version3 --disable-nonfree --disable-network`; `libx264`, `libvpx`, `libopus`, `libmp3lame`, native AAC, `libdav1d` to read AV1) — built by `scripts/build-ffmpeg.sh`, pinned in `engines.lock.json` |
 | Tables & Office | **`calamine`** (XLS/XLSX/ODS), **`csv`**, **`quick-xml`** + **`zip`** + RTF parser (read-only DOCX/PPTX/ODT/ODP/EPUB/RTF text preview) |
 | Text | Plain editor + **`encoding_rs`** / **`chardetng`** legacy encoding detection |
 | Archives | **`zip`**, **`tar`**, **`flate2`**, **`sevenz-rust2`** (`Apache-2.0`), and bundled **`libarchive` (`bsdtar`)** sidecar (`BSD-2-Clause`) for RAR/RAR5 read-only listing and extraction |
 | Generator | Bundled **Typst 0.15.1** (`Apache-2.0`, SHA-256 pinned in `engines.lock.json`), **`qrcode`**, vCard 3.0 |
-| Platform targets | **macOS 14.4+ arm64** (primary, `LSMinimumSystemVersion = 14.4`); **Windows 10/11 x64** (configured in CI; requires CI + VM verification) |
+| Platform targets | **macOS 14.4+ arm64** (primary, `LSMinimumSystemVersion = 14.4`); **Windows 10/11 x64** (configured in CI; requires CI + VM verification); **Linux x86_64** (deb, rpm and AppImage from source, WebKitGTK 4.1, glibc 2.35+; requires checks on real desktops) |
 | Post-1.0 roadmap (not in 1.0) | PDFium (forms/annotations/redaction), `qpdf` (PDF encryption), Tesseract OCR, LibreOffice headless (DOC/PPT/Office layout), cryptographic PDF signing, Windows HEIC codec, signed Tauri updater |
 
 ### Historical architecture notes (initial scaffold plan)
@@ -70,6 +70,7 @@ resources/
 
 - **macOS first for human testing.** The first build is a macOS `.app` so the workspaces, history, Generator and decision search can be tested by hand.
 - **Windows in CI from day one.** The same UI and Rust core build for `windows-latest`; Windows becomes the first release target after the macOS flows settle.
+- **Linux from source.** `scripts/linux/build.sh` builds the packages in an Ubuntu 22.04 container; no download is published yet (`LINUX.md`).
 - Platform differences stay in `#[cfg]` modules. The product is one codebase.
 
 ## Development without a Windows machine

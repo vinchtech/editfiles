@@ -8,6 +8,7 @@ mod fonts;
 mod generator;
 mod images;
 mod jobs;
+mod linux;
 mod limits;
 mod macos_window;
 mod media;
@@ -15,6 +16,8 @@ mod media_batch;
 mod media_edit;
 mod media_jobs;
 mod media_preview;
+// The menu bar is only on macOS; the other systems use the same items' data in tests alone.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 mod menu;
 mod office;
 mod print;
@@ -78,13 +81,23 @@ fn report_open_error(app: &tauri::AppHandle, path: &Path, message: &str) {
         .blocking_show();
 }
 
+/// The files named on a command line: paths, or `file://` addresses from some launchers.
+/// Arguments stay `OsString`, because a Linux file name need not be valid Unicode.
 fn paths_from_arguments_in_cwd(
-    arguments: impl Iterator<Item = String>,
+    arguments: impl Iterator<Item = std::ffi::OsString>,
     cwd: Option<&Path>,
 ) -> Vec<std::path::PathBuf> {
     arguments
-        .filter(|argument| !argument.starts_with('-'))
+        .filter(|argument| !argument.as_encoded_bytes().starts_with(b"-"))
         .map(|argument| {
+            let address = argument
+                .to_str()
+                .filter(|argument| argument.starts_with("file://"))
+                .and_then(|argument| tauri::Url::parse(argument).ok())
+                .and_then(|url| url.to_file_path().ok());
+            if let Some(path) = address {
+                return path;
+            }
             let candidate = std::path::PathBuf::from(argument);
             if candidate.is_relative() {
                 if let Some(base) = cwd {
@@ -97,12 +110,9 @@ fn paths_from_arguments_in_cwd(
         .collect()
 }
 
-fn paths_from_arguments(arguments: impl Iterator<Item = String>) -> Vec<std::path::PathBuf> {
-    paths_from_arguments_in_cwd(arguments, None)
-}
-
 fn open_argument_files(app: &tauri::AppHandle) {
-    let paths = paths_from_arguments(std::env::args().skip(1));
+    let folder = linux::launch_folder();
+    let paths = paths_from_arguments_in_cwd(std::env::args_os().skip(1), folder.as_deref());
     open_paths(app, &paths);
 }
 
@@ -534,7 +544,9 @@ async fn open_document(app: tauri::AppHandle, path: String) -> Result<(), String
 
 /// Tell every window, and File > Open Recent, that the recent files changed.
 fn recents_changed(app: &tauri::AppHandle) {
-    use tauri::{Emitter, Manager};
+    use tauri::Emitter;
+    #[cfg(target_os = "macos")]
+    use tauri::Manager;
     let _ = app.emit("recents-updated", ());
     #[cfg(target_os = "macos")]
     if let Some(state) = app.try_state::<AppState>() {
@@ -628,6 +640,11 @@ fn open_settings(app: tauri::AppHandle) -> Result<(), String> {
     config.min_width = Some(420.0);
     config.min_height = Some(320.0);
     config.center = true;
+    // Settings has no title bar of its own: macOS draws its buttons over the page, other
+    // systems give this one window their normal title bar.
+    if !cfg!(target_os = "macos") {
+        config.decorations = true;
+    }
     tauri::WebviewWindowBuilder::from_config(&app, &config)
         .map_err(|error| error.to_string())?
         .initialization_script("window.__EF_SETTINGS = true;")
@@ -717,6 +734,12 @@ fn request_quit(app: &tauri::AppHandle) {
             let _ = window.close();
         }
     }
+}
+
+/// Quit from a window: Ctrl+Q and Search on systems without the macOS app menu.
+#[tauri::command]
+fn quit_app(app: tauri::AppHandle) {
+    request_quit(&app);
 }
 
 #[tauri::command]
@@ -1213,22 +1236,39 @@ fn start_main_thread_watchdog(app: &tauri::AppHandle) {
     });
 }
 
+/// A second start handed its files to this running app.
+#[cfg(any(target_os = "windows", target_os = "linux"))]
+fn opened_again(app: &tauri::AppHandle, argv: Vec<String>, cwd: String) {
+    use tauri::Manager;
+    let cwd_path = (!cwd.is_empty()).then(|| Path::new(&cwd));
+    let arguments = argv.iter().skip(1).map(std::ffi::OsString::from);
+    let paths = paths_from_arguments_in_cwd(arguments, cwd_path);
+    // The names arrive as text here, with a mark for each byte that is not Unicode.
+    for name in argv.iter().skip(1).filter(|name| name.contains('\u{FFFD}')) {
+        if paths_from_arguments_in_cwd(std::iter::once(name.into()), cwd_path).is_empty() {
+            let (app, path) = (app.clone(), std::path::PathBuf::from(name));
+            std::thread::spawn(move || report_open_error(&app, &path, files::OLD_ENCODING));
+        }
+    }
+    if !paths.is_empty() {
+        open_paths(app, &paths);
+    } else if app.try_state::<AppState>().is_some() {
+        // Started again without a file, from the app menu or the dock: show Home. While this
+        // app is still starting it is about to show Home by itself.
+        show_home(app);
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let builder = tauri::Builder::default();
 
-    #[cfg(any(target_os = "windows", target_os = "linux"))]
+    #[cfg(target_os = "windows")]
     let builder = builder.plugin(tauri_plugin_single_instance::init(|app, argv, cwd| {
-        use tauri::Manager;
-
-        let Some(state) = app.try_state::<AppState>() else {
-            return;
-        };
-        let cwd_path = (!cwd.is_empty()).then(|| Path::new(&cwd));
-        for path in paths_from_arguments_in_cwd(argv.iter().skip(1).cloned(), cwd_path) {
-            let _ = open_file(app, state.inner(), &path);
-        }
+        opened_again(app, argv, cwd);
     }));
+    #[cfg(target_os = "linux")]
+    let builder = builder.plugin(linux::single_instance(opened_again)).plugin(linux::webview_settings());
 
     let app = builder
         .plugin(tauri_plugin_dialog::init())
@@ -1331,6 +1371,7 @@ pub fn run() {
             print_window,
             set_window_unsaved,
             cancel_quit,
+            quit_app,
             reveal::reveal_in_finder,
             reveal::open_with_default_app,
             reveal::open_external_url,
@@ -1395,7 +1436,7 @@ pub fn run() {
                 images::prune_image_cache(&prune_handle);
             });
 
-            if std::env::args().any(|argument| argument == "--generator") {
+            if std::env::args_os().any(|argument| argument == "--generator") {
                 let _ = open_generator(app.handle().clone(), None);
             }
 
@@ -1932,13 +1973,35 @@ mod tests {
     fn reads_file_arguments_and_skips_flags() {
         let path = temp_path("pdf");
         std::fs::write(&path, b"placeholder").expect("fixture");
-        let arguments = vec![
-            "--flag".to_string(),
-            path.to_string_lossy().to_string(),
-            "/definitely/not/here.pdf".to_string(),
-        ];
-        let files = paths_from_arguments(arguments.into_iter());
+        let arguments = ["--flag".into(), path.clone().into_os_string(), "/definitely/not/here.pdf".into()];
+        let files = paths_from_arguments_in_cwd(arguments.into_iter(), None);
         assert_eq!(files, vec![path.clone()]);
+        let _ = std::fs::remove_file(path);
+    }
+
+    #[test]
+    fn reads_relative_and_file_url_arguments() {
+        let path = temp_path("pdf").with_file_name(format!("editfiles args {}.pdf", std::process::id()));
+        std::fs::write(&path, b"placeholder").expect("fixture");
+        let name = path.file_name().unwrap().to_os_string();
+        let url = tauri::Url::from_file_path(&path).unwrap().to_string();
+        assert!(url.contains("%20"));
+        let files = paths_from_arguments_in_cwd([name, url.into()].into_iter(), path.parent());
+        assert_eq!(files, vec![path.clone(), path.clone()]);
+        let _ = std::fs::remove_file(path);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn accepts_arguments_that_are_not_unicode() {
+        use std::os::unix::ffi::OsStringExt;
+        let mut raw = temp_path("txt").into_os_string().into_vec();
+        raw.splice(raw.len() - 4.., *b"-caf\xe9.txt");
+        let path = PathBuf::from(std::ffi::OsString::from_vec(raw));
+        std::fs::write(&path, b"latin-1 name").expect("fixture");
+        let files = paths_from_arguments_in_cwd([path.clone().into_os_string()].into_iter(), None);
+        assert_eq!(files, vec![path.clone()]);
+        assert!(files::inspect_file(&path).unwrap_err().contains("Rename"));
         let _ = std::fs::remove_file(path);
     }
 

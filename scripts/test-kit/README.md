@@ -11,6 +11,9 @@ Every file here is generated for testing. No personal documents are included.
 
 The app is currently an unsigned macOS build. If Gatekeeper blocks it, right-click the app → Open.
 
+On Linux, skip step 1: the launcher is for macOS only. Install or start EditFiles as described in
+`LINUX.md` in the repository, then open files from this folder.
+
 ## What is in the kit
 
 ```

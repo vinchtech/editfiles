@@ -203,13 +203,17 @@ documents are included.
   macOS-only HEIC scoping are in the repo, but no Windows 10/11 host/VM or GitHub
   remote run has verified installation, DPI, codecs, or Windows Authenticode
   signing yet. See `WINDOWS.md`.
+- **Linux is built from source; nothing has been published.** `scripts/linux/build.sh`
+  makes an x86_64 deb, rpm and AppImage. They were only started in the build container,
+  on a virtual screen, and not yet checked on real desktops. They are not signed, and
+  ARM is not built. See `LINUX.md`.
 - **DOC and PPT** require a headless LibreOffice engine; opening them displays an
   honest read-only message. Office layout editing and Office → PDF conversion are
   not implemented (DOCX/PPTX/ODT/ODP/RTF/EPUB open as read-only text preview).
 - **RAR** is read-only listing and extraction via bundled `libarchive` (`bsdtar`);
   RAR creation is not supported, and password-protected RAR archives return an
   honest error.
-- **HEIC** editing is macOS-only (ImageIO/`sips`); Windows returns an honest
+- **HEIC** editing is macOS-only (ImageIO/`sips`); Windows and Linux return an honest
   unsupported boundary pending patent review.
 - **PDF forms, annotations, digital signatures, and OCR** are not implemented
   (deferred to post-1.0: PDFium, `qpdf`, Tesseract). Cryptographic PDF signing

@@ -24,7 +24,7 @@ export function createArchiveHost(context: HostContext): ArchiveHost {
     async extract(options = {}) {
       let destination: string | null = null;
       if (options.ask) {
-        const { open } = await import("@tauri-apps/plugin-dialog");
+        const { open } = await import("./dialogs");
         const chosen = await open({ directory: true, defaultPath: folderOf(context.doc.path) || undefined });
         if (typeof chosen !== "string") throw new DOMException("Cancelled", "AbortError");
         destination = chosen;
