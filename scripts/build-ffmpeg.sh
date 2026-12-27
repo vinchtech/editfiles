@@ -31,6 +31,10 @@ LAME_VERSION="3.100"
 LAME_URL="https://downloads.sourceforge.net/project/lame/lame/${LAME_VERSION}/lame-${LAME_VERSION}.tar.gz"
 LAME_SHA256="ddfe36cab873794038ae2c1210557ad34857a4b6bdc515785d1da9e175b1da1e"
 
+DAV1D_VERSION="1.6.0"
+DAV1D_URL="https://downloads.videolan.org/pub/videolan/dav1d/${DAV1D_VERSION}/dav1d-${DAV1D_VERSION}.tar.xz"
+DAV1D_SHA256="bf6e056c1260cd0de03bacc41a49c738809750c7c3544ec2629070dc512562b7"
+
 OUT_DIR="${1:-$(pwd)/apps/desktop/src-tauri/resources/bin}"
 SOURCES_DIR="${2:-}"
 # Use a fixed build path + SOURCE_DATE_EPOCH so binaries do not embed random temp paths.
@@ -198,6 +202,7 @@ fetch_and_verify "x264" "$X264_URL" "$X264_SHA256" "$SRC_CACHE/x264-${X264_COMMI
 fetch_and_verify "libvpx" "$LIBVPX_URL" "$LIBVPX_SHA256" "$SRC_CACHE/libvpx-${LIBVPX_VERSION}.tar.gz"
 fetch_and_verify "opus" "$OPUS_URL" "$OPUS_SHA256" "$SRC_CACHE/opus-${OPUS_VERSION}.tar.gz"
 fetch_and_verify "lame" "$LAME_URL" "$LAME_SHA256" "$SRC_CACHE/lame-${LAME_VERSION}.tar.gz"
+fetch_and_verify "dav1d" "$DAV1D_URL" "$DAV1D_SHA256" "$SRC_CACHE/dav1d-${DAV1D_VERSION}.tar.xz"
 fetch_and_verify "ffmpeg" "$FFMPEG_URL" "$FFMPEG_SHA256" "$SRC_CACHE/ffmpeg-${FFMPEG_VERSION}.tar.xz"
 
 # 2. Build x264 (GPL-2.0-or-later, static)
@@ -281,7 +286,23 @@ tar -xf "$SRC_CACHE/lame-${LAME_VERSION}.tar.gz" -C "$WORK_DIR"
   make install
 )
 
-# 6. Build minimal GPL-3.0-or-later FFmpeg (NO --enable-nonfree, NO network, NO ffplay/ffprobe)
+# 6. Build dav1d (BSD-2-Clause, static): FFmpeg's own AV1 decoder only works with a graphics card
+echo "Building dav1d..."
+tar -xf "$SRC_CACHE/dav1d-${DAV1D_VERSION}.tar.xz" -C "$WORK_DIR"
+(
+  cd "$WORK_DIR/dav1d-${DAV1D_VERSION}"
+  meson setup build \
+    --prefix="$PREFIX" \
+    --libdir=lib \
+    --default-library=static \
+    --buildtype=release \
+    -Denable_tools=false \
+    -Denable_tests=false
+  ninja -C build -j "$NPROC"
+  ninja -C build install
+)
+
+# 7. Build minimal GPL-3.0-or-later FFmpeg (NO --enable-nonfree, NO network, NO ffplay/ffprobe)
 echo "Building minimal GPL FFmpeg ${FFMPEG_VERSION}..."
 tar -xf "$SRC_CACHE/ffmpeg-${FFMPEG_VERSION}.tar.xz" -C "$WORK_DIR"
 (
@@ -311,11 +332,12 @@ tar -xf "$SRC_CACHE/ffmpeg-${FFMPEG_VERSION}.tar.xz" -C "$WORK_DIR"
     --enable-libvpx
     --enable-libopus
     --enable-libmp3lame
+    --enable-libdav1d
     --enable-protocol=file,pipe
     --enable-demuxer=mov,matroska,avi,asf,flv,mpegps,mpegts,mpegvideo,mp3,wav,ogg,flac,aiff,aac,image2,gif,rawvideo,pcm_s16le
-    --enable-muxer=mp4,mov,webm,matroska,mp3,wav,ipod,adts,gif,image2,s16le
-    --enable-parser=h264,hevc,vp8,vp9,av1,mpeg4video,mpegvideo,mpegaudio,aac,opus,vorbis,flac
-    --enable-decoder=h264,hevc,vp8,vp9,av1,mpeg1video,mpeg2video,mpeg4,msmpeg4v1,msmpeg4v2,msmpeg4v3,wmv1,wmv2,wmv3,vc1,flv,mjpeg,png,gif,aac,mp3,mp3float,opus,vorbis,flac,alac,wmav1,wmav2,pcm_s16le,pcm_s16be,pcm_s24le,pcm_s24be,pcm_s32le,pcm_f32le,pcm_u8
+    --enable-muxer=mp4,mov,webm,matroska,mp3,wav,ipod,adts,gif,image2,pcm_s16le,avi,asf,flv,mpeg1system,ogg,opus,flac,aiff
+    --enable-parser=h264,hevc,vp8,vp9,av1,mpeg4video,mpegvideo,mpegaudio,aac,opus,vorbis,flac,ac3
+    --enable-decoder=h264,hevc,vp8,vp9,libdav1d,prores,mpeg1video,mpeg2video,mpeg4,msmpeg4v1,msmpeg4v2,msmpeg4v3,wmv1,wmv2,wmv3,vc1,flv,mjpeg,png,gif,aac,mp3,mp3float,mp2,mp2float,ac3,opus,vorbis,flac,alac,wmav1,wmav2,pcm_s16le,pcm_s16be,pcm_s24le,pcm_s24be,pcm_s32le,pcm_f32le,pcm_u8
     --enable-encoder=libx264,libvpx_vp9,aac,libopus,libmp3lame,pcm_s16le,mjpeg,png,gif
     --enable-bsf=h264_mp4toannexb,hevc_mp4toannexb,aac_adtstoasc,extract_extradata
     --enable-filter=crop,scale,transpose,hflip,vflip,setsar,setpts,atempo,fps,tile,split,palettegen,paletteuse,aresample,aformat,format,null,anull
@@ -326,6 +348,21 @@ tar -xf "$SRC_CACHE/ffmpeg-${FFMPEG_VERSION}.tar.xz" -C "$WORK_DIR"
     FFMPEG_FLAGS+=(--enable-pthreads)
   fi
   ./configure "${FFMPEG_FLAGS[@]}"
+  # configure says nothing about a wrong name in a list, and leaves that part out. So look
+  # up every part asked for above, such as muxer "mp4" as CONFIG_MP4_MUXER.
+  MISSING=""
+  for flag in "${FFMPEG_FLAGS[@]}"; do
+    [[ "$flag" =~ ^--enable-(protocol|demuxer|muxer|parser|decoder|encoder|bsf|filter)=(.+)$ ]] || continue
+    kind="${BASH_REMATCH[1]}"
+    for name in ${BASH_REMATCH[2]//,/ }; do
+      define="$(echo "CONFIG_${name}_${kind}" | tr '[:lower:]' '[:upper:]')"
+      grep -qx "#define $define 1" config_components.h || MISSING="$MISSING $kind:$name"
+    done
+  done
+  if [[ -n "$MISSING" ]]; then
+    echo "ffmpeg was configured without:$MISSING" >&2
+    exit 1
+  fi
   make -j"$NPROC"
   make install
 )

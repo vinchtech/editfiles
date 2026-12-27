@@ -34,6 +34,13 @@
           "license": "LGPL-2.0-or-later",
           "url": "https://downloads.sourceforge.net/project/lame/lame/3.100/lame-3.100.tar.gz",
           "sha256": "ddfe36cab873794038ae2c1210557ad34857a4b6bdc515785d1da9e175b1da1e"
+        },
+        {
+          "name": "dav1d",
+          "version": "1.6.0",
+          "license": "BSD-2-Clause",
+          "url": "https://downloads.videolan.org/pub/videolan/dav1d/1.6.0/dav1d-1.6.0.tar.xz",
+          "sha256": "bf6e056c1260cd0de03bacc41a49c738809750c7c3544ec2629070dc512562b7"
         }
       ],
       "buildScript": "scripts/build-ffmpeg.sh",
