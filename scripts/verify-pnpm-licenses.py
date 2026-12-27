@@ -21,6 +21,7 @@ ALLOWED = {
     "GPL-3.0-or-later",
     "ISC",
     "LGPL-2.1-or-later",
+    "LGPL-3.0",
     "LGPL-3.0-or-later",
     "MIT",
     "MIT-0",

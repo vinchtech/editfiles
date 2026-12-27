@@ -10,7 +10,8 @@ import { IMAGE_EXTENSIONS, MEDIA_EXTENSIONS, TABLE_EXTENSIONS, TEXT_EXTENSIONS }
 import { batchText } from "../../desk/textCoreWasm";
 import { batchTable } from "../../desk/tableCoreWasm";
 import { dataEngine } from "../../workspaces/batch/dataBatch";
-import { inspectImage, stripImageMetadata, transformImage } from "../../desk/imageCore";
+import { inspectImage, rasterizeSvg, stripImageMetadata, transformImage } from "../../desk/imageCore";
+import { heicToPng } from "../../desk/heicCore";
 import { canStripMetadata, STRIP_UNSUPPORTED } from "../../workspaces/image/metadata";
 import {
   cancelMediaOperation,
@@ -184,11 +185,10 @@ export function createWebBatchHost(): BatchHost {
       return { bytes: new Uint8Array(await file.arrayBuffer()), ext };
     }
     if (ext === "heic" || ext === "heif") {
-      const { default: heic2any } = await import("heic2any");
-      const converted = await heic2any({ blob: file, toType: "image/png" });
-      const png = Array.isArray(converted) ? converted[0] : converted;
+      const png = await heicToPng(file);
       return { bytes: new Uint8Array(await png.arrayBuffer()), ext: "png" };
     }
+    if (ext === "svg") return { bytes: (await rasterizeSvg(file, Infinity)).bytes, ext: "png" };
     const url = URL.createObjectURL(file);
     try {
       const image = new Image();

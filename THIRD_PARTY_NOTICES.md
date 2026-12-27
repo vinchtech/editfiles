@@ -11,19 +11,36 @@ sidecar processes or links open-source libraries. Nothing is uploaded.
 | **FFmpeg** (minimal GPL build: `x264`, `libvpx`, `opus`, `lame`, `dav1d`; `--enable-gpl --enable-version3 --disable-nonfree --disable-network`) | 7.1.6 | `GPL-3.0-or-later` (`x264`: `GPL-2.0-or-later`, `libvpx`/`opus`: `BSD-3-Clause`, `lame`: `LGPL-2.0-or-later`, `dav1d`: `BSD-2-Clause`) | `https://ffmpeg.org/releases/ffmpeg-7.1.6.tar.xz` · Built by `scripts/build-ffmpeg.sh` |
 | **libarchive (`bsdtar`)** (RAR/RAR5 read-only listing and extraction) | 3.8.11 | `BSD-2-Clause` | `https://github.com/libarchive/libarchive/releases/download/v3.8.11/libarchive-3.8.11.tar.xz` · Built by `scripts/build-libarchive.sh` |
 | **Typst** (with bundled open-source fonts) | 0.15.1 | `Apache-2.0` (bundled fonts: `OFL-1.1` / `Apache-2.0`) | `https://github.com/typst/typst/releases/tag/v0.15.1` |
+| **zlib** (linked statically into the Linux `ffmpeg` and `bsdtar`) | 1.2.11 | `Zlib` | `https://launchpad.net/ubuntu/jammy/+source/zlib` · Ubuntu 22.04 package `zlib1g-dev` |
 
 ### Corresponding source offer (GPL-3.0 §6)
 
-Complete corresponding source code for EditFiles (`EditFiles-1.0.0-source.tar.xz`,
-listed in `dist/SHA256SUMS`) and all GPL/LGPL sidecar components (including exact
+Complete corresponding source code for EditFiles (`EditFiles-<version>-source.tar.xz`
+in `SHA256SUMS`; for Linux `EditFiles-<version>-linux-source.tar.xz` in `SHA256SUMS-linux`) and all GPL/LGPL sidecar components (including exact
 pinned source tarball URLs and SHA-256 digests in `apps/desktop/scripts/engines.lock.json`,
 build scripts `scripts/build-ffmpeg.sh` and `scripts/build-libarchive.sh`, and
-`engines-gpl-sources.tar.xz` produced by `.github/workflows/engines.yml`) is distributed
+`engines-gpl-sources.tar.xz` produced by `.github/workflows/engines.yml`, for Linux
+`EditFiles-<version>-linux-engine-sources.tar.xz`) is distributed
 alongside each binary release. Copies of `LICENSE`, `THIRD_PARTY_NOTICES.md`, and
 `engines.lock.json` are bundled inside `EditFiles.app/Contents/Resources/legal/` (and
-`legal/` on Windows), and `LICENSE`, `THIRD_PARTY_NOTICES.md`, and `SOURCE_OFFER.txt`
-are placed at the root of the macOS DMG. FFmpeg is compiled strictly without
-`--enable-nonfree` and without network protocols. No separate `ffprobe` binary is bundled.
+`legal/` on Windows, `/usr/lib/EditFiles/legal/` on Linux), and `LICENSE`,
+`THIRD_PARTY_NOTICES.md`, and `SOURCE_OFFER.txt` are placed at the root of the macOS DMG.
+FFmpeg is compiled strictly without `--enable-nonfree` and without network protocols. No separate `ffprobe` binary is bundled.
+
+### Libraries inside the Linux AppImage
+
+The deb and rpm use the libraries of the system they are installed on. The AppImage brings
+its own: WebKitGTK, GTK, GLib, GStreamer with its plugins, and what those need. The main
+ones are `LGPL-2.0-or-later` or `LGPL-2.1-or-later`. Some media libraries are under the GPL, such as
+Ubuntu's FFmpeg libraries, `x264`, `x265` and `faad2`.
+
+They are the binary packages of Ubuntu 22.04, built by Ubuntu. EditFiles changes no code in
+them; the AppImage tool only sets the path where each file looks for the others. The
+copyright files of these packages are in `usr/share/doc/` inside the AppImage. Run it
+with `--appimage-extract` to read them, or to replace a library with your own build.
+
+Their source is in the Ubuntu 22.04 archive: `https://launchpad.net/ubuntu/jammy`, or
+`apt-get source <package>` on Ubuntu 22.04.
 
 ### Codec patent notice
 
@@ -41,6 +58,7 @@ patents in some jurisdictions.
 | TypeScript | `Apache-2.0` |
 | PDF.js (`pdfjs-dist`) | `Apache-2.0` |
 | `avif-decode`, `rav1d`, `avif-parse` | `BSD-3-Clause`, `BSD-2-Clause`, `MPL-2.0` |
+| `libheif-js` 1.23.7 (`libheif` with the `libde265` decoder, as WebAssembly; HEIC photos in the web version) | `LGPL-3.0`; source: `https://github.com/catdad-experiments/libheif-js`, `https://github.com/strukturag/libheif`, `https://github.com/strukturag/libde265` |
 | `sevenz-rust2` | `Apache-2.0` |
 | `image`, `webp` (`libwebp`), `resvg`, `img-parts`, `lopdf`, `calamine`, `csv`, `rust_xlsxwriter`, `zip`, `zopfli`, `tar`, `flate2`, `quick-xml`, `qrcode`, `rusqlite` (SQLite public domain), `encoding_rs`, `chardetng`, `serde`, `sha2`, `base64`, `percent-encoding`, `deunicode`, `serde_yaml_ng`, `pulldown-cmark` | `MIT` / `Apache-2.0` / `BSD-family` / `Unlicense`, per crate metadata |
 | Transitive `MPL-2.0` Rust crates (`avif-parse`, `cssparser`, `cssparser-macros`, `dtoa-short`, `option-ext`, `selectors`) | `MPL-2.0` (combined under MPL-2.0 §3.3; source recorded in `Cargo.lock`) |

@@ -4,10 +4,11 @@ import {
   compressPngSource,
   inspectImageHeader,
   previewImage,
-  rasterizeImage,
+  rasterizeSvg,
   stripImageMetadataSource,
   transformImageSource,
 } from "../../desk/imageCore";
+import { heicToPng } from "../../desk/heicCore";
 import type { ImageInfo, ImageSource, PreviewResult, TransformSpec } from "../../desk/imageCoreWasm";
 import { showToast } from "../../desk/ui";
 import { canStripMetadata, describeRemovedMetadata, STRIP_UNSUPPORTED } from "../../workspaces/image/metadata";
@@ -256,9 +257,7 @@ export function createWebImageHost(doc: Doc): ImageHost {
       let ext = doc.ext;
       let note = "";
       if (doc.ext === "heic" || doc.ext === "heif") {
-        const { default: heic2any } = await import("heic2any");
-        const converted = await heic2any({ blob, toType: "image/png" });
-        blob = Array.isArray(converted) ? converted[0] : converted;
+        blob = await heicToPng(blob, options?.signal);
         ext = "png";
         note = "HEIC is decoded locally for preview and editing. The original is untouched.";
       }
@@ -277,7 +276,7 @@ export function createWebImageHost(doc: Doc): ImageHost {
 
       // An SVG has no pixels to inspect and is rasterized once, at preview size.
       if (ext === "svg") {
-        const raster = await rasterizeImage(blob, PREVIEW_MAX_SIDE);
+        const raster = await rasterizeSvg(blob, PREVIEW_MAX_SIDE);
         const ref = await blobUrl(new Blob([raster.bytes.buffer as ArrayBuffer], { type: "image/png" }));
         return register(
           { bytes: raster.bytes },

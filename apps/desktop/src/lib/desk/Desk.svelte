@@ -10,7 +10,7 @@
     setWallpaper, setAppearance, followSystemTheme, focusWindow, persistWorkspace,
     tileWindows, cascadeWindows, claimDeskWriter, takeOverDeskWriter, LOST_WRITER_EVENT,
   } from "./state";
-  import { ACTIONS, APPEARANCE, APPEARANCE_MENU, PLACES, workspaceName } from "../vocabulary.ts";
+  import { ACTIONS, APPEARANCE, APPEARANCE_MENU, PLACES, keys, workspaceName } from "../vocabulary.ts";
   import { sizesHelp } from "../limits.ts";
   import { fileMenuItems, newMenuItems, removeFromDesktop, renameFile } from "./fileActions";
   import PromptDialog from "../PromptDialog.svelte";
@@ -1039,7 +1039,7 @@
       <svg aria-hidden="true" class="ico" viewBox="0 0 256 256"><use href="#i-folder"></use></svg><span>{PLACES.files}</span>
     </button>
     <button type="button" class="desk-dock-btn" aria-keyshortcuts="Meta+K" onclick={() => { closeMenu(); commandOpen.set(true); }}>
-      <svg aria-hidden="true" class="ico" viewBox="0 0 256 256"><use href="#i-search"></use></svg><span>{PLACES.search}</span><kbd>⌘K</kbd>
+      <svg aria-hidden="true" class="ico" viewBox="0 0 256 256"><use href="#i-search"></use></svg><span>{PLACES.search}</span><kbd>{keys("⌘K")}</kbd>
     </button>
     <span class="desk-dock-divider"></span>
     <div
@@ -1163,15 +1163,15 @@
     <h3>Getting started</h3>
     <ul>
       <li><b>{PLACES.files}</b> lists every file in EditFiles. Double-click one to open it in a window.</li>
-      <li><b>{ACTIONS.open}</b> <kbd>⌘O</kbd> brings files from your computer into EditFiles and opens them.</li>
+      <li><b>{ACTIONS.open}</b> <kbd>{keys("⌘O")}</kbd> brings files from your computer into EditFiles and opens them.</li>
       <li><b>{ACTIONS.new}</b> <kbd>Alt N</kbd> makes a blank file or starts from a template.</li>
-      <li><b>{PLACES.search}</b> <kbd>⌘K</kbd> finds any command or file.</li>
+      <li><b>{PLACES.search}</b> <kbd>{keys("⌘K")}</kbd> finds any command or file.</li>
     </ul>
   {:else if helpSection === "desktop"}
     <h3>The desktop</h3>
     <ul>
       <li>Drop files on the background to keep an icon there. Drop them on a window to open them without an icon.</li>
-      <li>Click an icon to select it; double-click or press <kbd>Enter</kbd> to open it. Shift- or ⌘-click selects more.</li>
+      <li>Click an icon to select it; double-click or press <kbd>Enter</kbd> to open it. Shift- or {keys("⌘-click")} selects more.</li>
       <li><kbd>Delete</kbd> removes the icon from the desktop (Undo puts it back). The file stays in Files.</li>
       <li><kbd>F2</kbd> renames the file. Right-click the background to clean up or sort icons.</li>
     </ul>
@@ -1179,7 +1179,7 @@
     <h3>Files</h3>
     <ul>
       <li>Search, sort and filter the list. Tags say where a file came from: Imported, Created, Batch output or Example.</li>
-      <li>Select several files with ⌘- or Shift-click to download, combine, compress, batch or delete them together.</li>
+      <li>Select several files with {keys("⌘-click")} or Shift-click to download, combine, compress, batch or delete them together.</li>
       <li><b>Download</b> saves the current version; <b>{ACTIONS.downloadOriginal}</b> saves the file as it came in.</li>
       <li><b>{ACTIONS.deleteFromEditFiles}</b> removes a file from this browser. It can't be undone.</li>
     </ul>
@@ -1201,9 +1201,9 @@
     <h3>Working in a window</h3>
     <ul>
       <li><b>File</b> holds {ACTIONS.save}, {ACTIONS.download}, {ACTIONS.export}, {ACTIONS.print}, {ACTIONS.rename} and {ACTIONS.revert}. <b>Tools</b> lists what this kind of file can do.</li>
-      <li><b>Save</b> <kbd>⌘S</kbd> keeps your edits in this browser. A file with unsaved or kept edits shows “Edited”.</li>
+      <li><b>Save</b> <kbd>{keys("⌘S")}</kbd> keeps your edits in this browser. A file with unsaved or kept edits shows “Edited”.</li>
       <li><b>{PLACES.transform}</b> (spreadsheets and text) cleans up and converts the whole file: trim spaces, remove duplicates, sort, split columns, change case, validate or pretty-print JSON, and more. Items with settings show a preview first. <b>Convert to…</b> adds a new file to Files and leaves this one as it was.</li>
-      <li><kbd>⌘F</kbd> finds text in a PDF, spreadsheet or text file. <kbd>⌘Z</kbd> undoes the last edit; the Undo button in the window names it, such as “Undo Crop”.</li>
+      <li><kbd>{keys("⌘F")}</kbd> finds text in a PDF, spreadsheet or text file. <kbd>{keys("⌘Z")}</kbd> undoes the last edit; the Undo button in the window names it, such as “Undo Crop”.</li>
       <li>Archives: double-click a file inside to open it, or select files and choose <b>{ACTIONS.extract}</b> to add them to Files.</li>
       <li><kbd>Alt W</kbd> closes the focused window and <kbd>Alt M</kbd> minimizes it.</li>
     </ul>
@@ -1212,7 +1212,7 @@
     <p>Batch converts, resizes or compresses many images, or many video and audio files, at once. It also converts many text and spreadsheet files: to UTF-8, to other line endings, CSV to TSV, JSON or XLSX, with spaces trimmed or empty lines removed. Select files in Files and choose <b>{ACTIONS.batch}</b>, or use <b>Add from Files…</b> in the Batch window. New files are added to Files tagged “Batch output” with a suffix such as “photo-resized.jpg”, unless you choose a folder. The originals are unchanged.</p>
   {:else}
     <h3>Keyboard</h3>
-    <p><kbd>⌘K</kbd> search · <kbd>⌘O</kbd> open · <kbd>⌘S</kbd> save · <kbd>⌘F</kbd> find · <kbd>⌘Z</kbd> undo · <kbd>⌘P</kbd> print PDF · <kbd>Alt N</kbd> new · <kbd>Alt W</kbd> close window · <kbd>Alt M</kbd> minimize · <kbd>?</kbd> help · <kbd>Shift F10</kbd> menu for the focused control</p>
+    <p><kbd>{keys("⌘K")}</kbd> search · <kbd>{keys("⌘O")}</kbd> open · <kbd>{keys("⌘S")}</kbd> save · <kbd>{keys("⌘F")}</kbd> find · <kbd>{keys("⌘Z")}</kbd> undo · <kbd>{keys("⌘P")}</kbd> print PDF · <kbd>Alt N</kbd> new · <kbd>Alt W</kbd> close window · <kbd>Alt M</kbd> minimize · <kbd>?</kbd> help · <kbd>Shift F10</kbd> menu for the focused control</p>
     <p class="desk-note">On a touch screen, press and hold for the same menus. PDF, image, spreadsheet, text, document, archive, font, video and audio files open here.</p>
   {/if}
 
@@ -1248,7 +1248,7 @@
       />
       Open text files read-only
     </label>
-    <p class="settings-section-note">Prevents accidental edits when opening JSON, XML, Markdown or plain text to inspect and copy. Unlock any window with ⌘E.</p>
+    <p class="settings-section-note">Prevents accidental edits when opening JSON, XML, Markdown or plain text to inspect and copy. Unlock any window with {keys("⌘E")}.</p>
   </section>
   <section class="settings-section">
     <h3 class="settings-section-title">Backups</h3>

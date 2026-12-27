@@ -27,13 +27,6 @@ interface PreviewRequest {
   maxSide: number;
 }
 
-interface RasterizeRequest {
-  id: number;
-  op: "rasterize";
-  blob: Blob;
-  maxSide: number;
-}
-
 interface StripRequest {
   id: number;
   op: "strip";
@@ -63,7 +56,6 @@ interface TransformRequest {
 type WorkerRequest =
   | InspectRequest
   | PreviewRequest
-  | RasterizeRequest
   | StripRequest
   | TransformRequest
   | CompressRequest;
@@ -76,7 +68,6 @@ interface WorkerResponse {
     | PreviewResult
     | Uint8Array
     | { bytes: Uint8Array; removed: string[] }
-    | { bytes: Uint8Array; width: number; height: number }
     | TransformResult;
   error?: string;
 }
@@ -192,13 +183,13 @@ async function rasterizeOf(blob: Blob, maxSide: number): Promise<{ bytes: Uint8A
   return { bytes: new Uint8Array(await png.arrayBuffer()), width, height };
 }
 
-/** SVG and AVIF are decoded by the browser, then edited as PNG in the WASM core. */
+/** AVIF is decoded by the browser, then edited as PNG in the WASM core. */
 async function prepared(
   source: ImageSource,
   extension: string,
 ): Promise<{ bytes: Uint8Array; extension: string }> {
   const ext = extension.toLowerCase();
-  if (ext === "svg" || ext === "avif") {
+  if (ext === "avif") {
     const raster = await rasterizeOf(await sourceBlob(source, extension), PREVIEW_MAX_SIDE);
     return { bytes: raster.bytes, extension: "png" };
   }
@@ -238,11 +229,6 @@ scope.onmessage = (event) => {
         const transfer: Transferable[] =
           result.image instanceof ImageBitmap ? [result.image] : [];
         scope.postMessage({ id: request.id, ok: true, result }, transfer);
-        return;
-      }
-      if (request.op === "rasterize") {
-        const result = await rasterizeOf(request.blob, request.maxSide);
-        scope.postMessage({ id: request.id, ok: true, result }, [result.bytes.buffer as ArrayBuffer]);
         return;
       }
       if (request.op === "strip") {

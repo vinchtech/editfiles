@@ -22,7 +22,7 @@ export const CAPABILITIES: Capability[] = [
   { id: "text.write", label: "Edit text and save a copy", native: "ready", web: "ready", engine: "shared text editor" },
   { id: "image.inspect", label: "Inspect image dimensions and format", native: "ready", web: "ready", engine: "core-image (Rust + WASM) + Canvas" },
   { id: "image.edit", label: "Resize, crop, rotate, flip and convert images", native: "ready", web: "ready", engine: "Canvas + core-image (Rust + WASM)" },
-  { id: "image.formats", label: "Open HEIC, TIFF, AVIF and SVG", native: "ready", web: "ready", engine: "heic2any + core-image (Rust + WASM) + Canvas" },
+  { id: "image.formats", label: "Open HEIC, TIFF, AVIF and SVG", native: "ready", web: "ready", engine: "libheif (WASM) + core-image (Rust + WASM) + Canvas" },
   { id: "image.batch", label: "Batch image resize and conversion", native: "ready", web: "ready", engine: "core-image" },
   { id: "font.preview", label: "Preview TTF, OTF, WOFF and WOFF2 fonts", native: "ready", web: "ready", engine: "FontFace API" },
   { id: "office.text", label: "Read DOCX, PPTX, ODT, ODP, EPUB and RTF text", native: "ready", web: "ready", engine: "core-office (Rust + WASM)" },

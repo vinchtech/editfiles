@@ -3,6 +3,7 @@
   import { tick } from "svelte";
   import type { CommandItem } from "./types";
   import { commandOpen } from "./ui";
+  import { keys } from "../vocabulary.ts";
 
   export let items: CommandItem[] = [];
 
@@ -125,7 +126,7 @@
               <span class="desk-command-spacer"></span>
             {/if}
             <span class="desk-command-label">{item.label}</span>
-            {#if item.hint}<kbd>{item.hint}</kbd>{/if}
+            {#if item.hint}<kbd>{keys(item.hint)}</kbd>{/if}
           </button>
         {:else}
           <p class="desk-command-empty">No matching command.</p>

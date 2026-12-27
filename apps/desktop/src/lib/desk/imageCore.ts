@@ -11,7 +11,7 @@ export { CORE_INPUT_FORMATS, CORE_OUTPUT_FORMATS } from "./imageCoreWasm";
 
 interface WorkerRequest {
   id: number;
-  op: "inspect" | "preview" | "rasterize" | "transform" | "strip" | "compress-png";
+  op: "inspect" | "preview" | "transform" | "strip" | "compress-png";
   bytes?: Uint8Array;
   blob?: Blob;
   source?: ImageSource;
@@ -108,12 +108,78 @@ export function previewImage(
   return request<PreviewResult>({ op: "preview", blob, width, height, maxSide }, []);
 }
 
-/** Decode an SVG (or anything the core cannot read) to a bounded PNG in the worker. */
-export function rasterizeImage(blob: Blob, maxSide = PREVIEW_MAX_SIDE): Promise<{ bytes: Uint8Array; width: number; height: number }> {
-  return request<{ bytes: Uint8Array; width: number; height: number }>(
-    { op: "rasterize", blob, maxSide },
-    [],
-  );
+/** The text of an SVG, in the encoding its byte order mark or XML declaration names. */
+function svgText(bytes: Uint8Array): string {
+  const declared = /^\s*<\?xml[^>]*encoding=["']([\w.:-]+)["']/.exec(String.fromCharCode(...bytes.subarray(0, 200)))?.[1];
+  const marked = bytes[0] === 0xff && bytes[1] === 0xfe ? "utf-16le" : bytes[0] === 0xfe && bytes[1] === 0xff ? "utf-16be" : null;
+  // A declaration that can be read byte by byte is never in UTF-16, whatever it says.
+  const label = marked ?? (/^(utf-?16|ucs-?2|iso-10646)/i.test(declared ?? "") ? undefined : declared);
+  let decoder = new TextDecoder();
+  try {
+    decoder = new TextDecoder(label);
+  } catch {
+    // An encoding the browser does not know: read it as UTF-8.
+  }
+  // From here on the text is UTF-8, so the old declaration would be wrong.
+  return decoder.decode(bytes).replace(/^\s*<\?xml[^>]*\?>/, "");
+}
+
+/** The SVG with a size: what it does not say itself comes from its viewBox. */
+function sizedSvg(text: string): string {
+  const root = new DOMParser().parseFromString(text, "image/svg+xml").documentElement;
+  const [, , width, height] = (root.getAttribute("viewBox") ?? "").trim().split(/[\s,]+/).map(Number);
+  if (root.localName !== "svg" || !(width > 0) || !(height > 0)) return text;
+  const given = (name: string) => /^\s*([\d.]+)\s*([a-z]*)\s*$/i.exec(root.getAttribute(name) ?? "");
+  const [givenWidth, givenHeight] = [given("width"), given("height")];
+  if (givenWidth && givenHeight) return text;
+  if (givenWidth) root.setAttribute("height", `${(Number(givenWidth[1]) * height) / width}${givenWidth[2]}`);
+  else if (givenHeight) root.setAttribute("width", `${(Number(givenHeight[1]) * width) / height}${givenHeight[2]}`);
+  else {
+    root.setAttribute("width", String(width));
+    root.setAttribute("height", String(height));
+  }
+  return new XMLSerializer().serializeToString(root);
+}
+
+/** As a data: URL, because Chromium lets no page read back a blob: SVG with HTML text in it. */
+function svgUrl(text: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = () => reject(new Error("This SVG could not be read."));
+    reader.readAsDataURL(new Blob([text], { type: "image/svg+xml" }));
+  });
+}
+
+/** Draw an SVG as a bounded PNG. On the page: no browser decodes an SVG inside a worker. */
+export async function rasterizeSvg(
+  blob: Blob,
+  maxSide = PREVIEW_MAX_SIDE,
+): Promise<{ bytes: Uint8Array; width: number; height: number }> {
+  const url = await svgUrl(sizedSvg(svgText(new Uint8Array(await blob.arrayBuffer()))));
+  const image = new Image();
+  await new Promise<void>((resolve, reject) => {
+    image.onload = () => resolve();
+    image.onerror = () => reject(new Error("This SVG could not be read."));
+    image.src = url;
+  });
+  const naturalWidth = image.naturalWidth || 1024;
+  const naturalHeight = image.naturalHeight || 1024;
+  const scale = Math.min(1, maxSide / Math.max(naturalWidth, naturalHeight));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(naturalWidth * scale));
+  canvas.height = Math.max(1, Math.round(naturalHeight * scale));
+  canvas.getContext("2d")?.drawImage(image, 0, 0, canvas.width, canvas.height);
+  const png = await new Promise<Blob | null>((resolve) => {
+    try {
+      canvas.toBlob(resolve, "image/png");
+    } catch {
+      // Safari refuses this for an SVG with HTML text in it.
+      resolve(null);
+    }
+  });
+  if (!png) throw new Error("This browser cannot turn this SVG into a picture.");
+  return { bytes: new Uint8Array(await png.arrayBuffer()), width: canvas.width, height: canvas.height };
 }
 
 export function stripImageMetadata(

@@ -23,15 +23,15 @@ not.
 | RAR list/extract | `bsdtar` (libarchive) | libarchive WASM |
 | Images: PNG/JPEG/WebP/BMP/TIFF/GIF/ICO/AVIF output | `image` / `webp` / AVIF | Canvas + `core-image` WASM |
 | Image Compress (PNG palette, target size) | `core-image` (Rust) | `core-image` WASM worker |
-| HEIC/HEIF input | macOS `sips` | heic2any |
+| HEIC/HEIF input | macOS `sips`; not on Windows or Linux | libheif (WASM) |
 | SVG input | resvg | browser SVG decode + Canvas |
 | Media inspect/trim/crop/resize/rotate/speed/compress/convert | `ffmpeg` sidecar | `ffmpeg.wasm` |
-| Media proxy/waveform/filmstrip | `ffmpeg` sidecar | `ffmpeg.wasm` + Web Audio |
+| Media proxy/waveform/filmstrip | `ffmpeg` sidecar (proxy: H.264/AAC; VP9/Opus on Linux) | `ffmpeg.wasm` + Web Audio |
 | Typst documents | `typst` sidecar | typst.ts WASM + local fonts |
 | QR PNG/SVG | `qrcode` Rust | `core-qr` WASM |
 | Fonts TTF/OTF/WOFF/WOFF2 | FontFace API | FontFace API |
 | Font details (family, style, version, glyphs) | `fontInfo.ts` | `fontInfo.ts` |
-| Install Font | `fonts.rs` (copies to ~/Library/Fonts) | Download instead |
+| Install Font | `fonts.rs` (copies to ~/Library/Fonts; ~/.local/share/fonts on Linux) | Download instead |
 | Batch output names | `naming.ts` rule, mirrored by the Rust suffixes | `naming.ts` |
 
 Fonts used by `generator.typ` are bundled under
@@ -63,6 +63,10 @@ These are mechanics, not missing capabilities:
   50-page operations; archive input/extraction is limited to 512 MB/1 GB; images
   are limited to 12,000 px per side and 40 megapixels. The app reports these
   limits explicitly.
+- The native app has a menu bar only on macOS. Windows and Linux use the same
+  shortcuts with Ctrl.
+- PDF printing on native uses the system print dialog with the real file. Windows,
+  and Linux without `xdg-desktop-portal`, print images of the pages, as the browser does.
 - File associations, menu-bar commands and background filesystem access remain
   native-shell features and are not attempted in the browser.
 - PSD files are recognized but preview/editing is unsupported on both
