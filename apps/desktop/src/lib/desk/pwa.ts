@@ -42,7 +42,9 @@ export function initPwa(): void {
     const register = () => {
       void navigator.serviceWorker
         .register("/sw.js", { scope: "/", updateViaCache: "none" })
-        .then((registration) => {
+        .then((registration: ServiceWorkerRegistration | undefined) => {
+          // Some browsers switch service workers off and still answer, with nothing.
+          if (!registration) return;
           pwaReady.set(true);
           void registration.update().catch((error: unknown) => {
             reportError(error, { subsystem: "sw", operation: "update" });
